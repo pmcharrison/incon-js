@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Consonance models</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <main class="layout">
+      <h1>Consonance models</h1>
+      <p>
+        Type MIDI pitches separated by spaces (for example: <code>60 64 67</code>) and run an
+        analysis.
+      </p>
+
+      <section class="panel controls">
+        <label for="chord-input">Chord input</label>
+        <form id="analysis-form" class="control-row">
+          <input id="chord-input" type="text" value="60 64 67" />
+          <label for="num-harmonics-input">Harmonics</label>
+          <input id="num-harmonics-input" type="number" min="1" step="1" value="11" />
+          <label for="wave-length-input">Wave sec</label>
+          <input id="wave-length-input" type="number" min="0.005" max="1" step="0.005" value="0.05" />
+          <button id="analyze-btn" type="submit">Analyze chord</button>
+          <button id="reset-history-btn" type="button">Reset history</button>
+        </form>
+        <div class="preset-row">
+          <button class="preset-btn" type="button" data-chord="60 61" data-harmonics="11" data-length="0.5">
+            Minor second (C4, C#4)
+          </button>
+          <button class="preset-btn" type="button" data-chord="60 67" data-harmonics="11" data-length="0.5">
+            Perfect fifth (C4, G4)
+          </button>
+          <button class="preset-btn" type="button" data-chord="60 72" data-harmonics="1" data-length="0.01">
+            Octave pure tone (C4, C5)
+          </button>
+          <button class="preset-btn" type="button" data-chord="60 64" data-harmonics="1" data-length="0.1">
+            Major third pure tone (C4, E4)
+          </button>
+        </div>
+        <p id="error-message" class="error" hidden></p>
+      </section>
+
+      <section class="panel">
+        <h2>Chord notation</h2>
+        <div id="notation"></div>
+      </section>
+
+      <section class="panel metrics">
+        <h2>Computed metrics</h2>
+        <p>Roughness (Hutchinson and Knopoff): <strong id="roughness-value">-</strong></p>
+        <p>Periodicity score (inverted Stolzenburg): <strong id="periodicity-value">-</strong></p>
+      </section>
+
+      <section class="panel charts">
+        <h2>Current chord visualisation</h2>
+        <div class="chart-grid">
+          <div>
+            <h3>Waveform</h3>
+            <canvas id="waveform-chart"></canvas>
+          </div>
+          <div>
+            <h3>Spectrum</h3>
+            <canvas id="spectrum-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel charts">
+        <h2>Notebook comparison examples</h2>
+        <div class="chart-grid">
+          <div>
+            <h3>Wave: Minor second</h3>
+            <canvas id="ex-wave-minor-second"></canvas>
+          </div>
+          <div>
+            <h3>Wave: Perfect fifth</h3>
+            <canvas id="ex-wave-perfect-fifth"></canvas>
+          </div>
+          <div>
+            <h3>Spectrum: Minor second</h3>
+            <canvas id="ex-spectrum-minor-second"></canvas>
+          </div>
+          <div>
+            <h3>Spectrum: Perfect fifth</h3>
+            <canvas id="ex-spectrum-perfect-fifth"></canvas>
+          </div>
+          <div>
+            <h3>Wave: Octave (pure tone)</h3>
+            <canvas id="ex-wave-octave"></canvas>
+          </div>
+          <div>
+            <h3>Wave: Major third (pure tone)</h3>
+            <canvas id="ex-wave-major-third"></canvas>
+          </div>
+          <div>
+            <h3>Spectrum: Octave</h3>
+            <canvas id="ex-spectrum-octave"></canvas>
+          </div>
+          <div>
+            <h3>Spectrum: Major third</h3>
+            <canvas id="ex-spectrum-major-third"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Analysis history</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Chord</th>
+              <th>Roughness</th>
+              <th>Periodicity</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
