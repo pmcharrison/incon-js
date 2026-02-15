@@ -1,14 +1,5 @@
 import abcjs from "abcjs";
-import {
-  Chart,
-  Legend,
-  LineElement,
-  LinearScale,
-  PointElement,
-  ScatterController,
-  Title,
-  Tooltip
-} from "chart.js";
+import Plotly from "plotly.js-dist-min";
 import {
   expandMidiToSpectrum,
   parseChordInput,
@@ -20,17 +11,10 @@ import { sections, type PanelId } from "./sections";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./style.css";
 
-Chart.register(ScatterController, LineElement, PointElement, LinearScale, Title, Tooltip, Legend);
-
 type HistoryRow = {
   chord: string;
   roughness: number;
   periodicity: number;
-};
-
-type ChartPair = {
-  waveform: Chart;
-  spectrum: Chart;
 };
 
 const chordInput = document.querySelector<HTMLInputElement>("#chord-input");
@@ -80,14 +64,12 @@ if (!notationTarget) {
   throw new Error("missing notation target");
 }
 
-const waveformChartCanvas = document.querySelector<HTMLCanvasElement>("#waveform-chart");
-const spectrumChartCanvas = document.querySelector<HTMLCanvasElement>("#spectrum-chart");
-if (!waveformChartCanvas || !spectrumChartCanvas) {
-  throw new Error("missing current chart canvases");
+const waveformChartTarget = document.querySelector<HTMLElement>("#waveform-chart");
+const spectrumChartTarget = document.querySelector<HTMLElement>("#spectrum-chart");
+if (!waveformChartTarget || !spectrumChartTarget) {
+  throw new Error("missing current plot targets");
 }
 
-let currentWaveformChart: Chart | null = null;
-let currentSpectrumChart: Chart | null = null;
 const historyRows: HistoryRow[] = [];
 
 function sectionHash(slug: string): string {
@@ -165,65 +147,63 @@ function renderNotation(chord: number[]): void {
   abcjs.renderAbc(notationTarget, abc, { responsive: "resize", staffwidth: 520 });
 }
 
-function createWaveformChart(
-  canvas: HTMLCanvasElement,
+function renderWaveformChart(
+  target: HTMLElement,
   title: string,
   time: number[],
   amplitude: number[]
-): Chart {
-  return new Chart(canvas, {
-    type: "scatter",
-    data: {
-      datasets: [
-        {
-          label: title,
-          data: time.map((t, i) => ({ x: t, y: amplitude[i] })),
-          borderColor: "#2563eb",
-          borderWidth: 1,
-          pointRadius: 0,
-          showLine: true
-        }
-      ]
-    },
-    options: {
-      animation: false,
-      scales: {
-        x: { title: { display: true, text: "Time (s)" } },
-        y: { title: { display: true, text: "Amplitude" } }
+): void {
+  void Plotly.react(
+    target,
+    [
+      {
+        type: "scatter",
+        mode: "lines",
+        name: title,
+        x: time,
+        y: amplitude,
+        line: { color: "#2563eb", width: 1 }
       }
-    }
-  });
+    ],
+    {
+      title,
+      height: 230,
+      margin: { l: 48, r: 16, t: 32, b: 44 },
+      xaxis: { title: "Time (s)" },
+      yaxis: { title: "Amplitude" }
+    },
+    { responsive: true, displayModeBar: false }
+  );
 }
 
-function createSpectrumChart(
-  canvas: HTMLCanvasElement,
+function renderSpectrumChart(
+  target: HTMLElement,
   title: string,
   frequency: number[],
   amplitude: number[]
-): Chart {
-  return new Chart(canvas, {
-    type: "scatter",
-    data: {
-      datasets: [
-        {
-          label: title,
-          data: frequency.map((f, i) => ({ x: f, y: amplitude[i] })),
-          backgroundColor: "#dc2626",
-          showLine: true,
-          borderColor: "#dc2626",
-          borderWidth: 1,
-          pointRadius: 2
-        }
-      ]
-    },
-    options: {
-      animation: false,
-      scales: {
-        x: { title: { display: true, text: "Frequency (Hz)" } },
-        y: { title: { display: true, text: "Amplitude" } }
+): void {
+  void Plotly.react(
+    target,
+    [
+      {
+        type: "scatter",
+        mode: "lines+markers",
+        name: title,
+        x: frequency,
+        y: amplitude,
+        line: { color: "#dc2626", width: 1 },
+        marker: { color: "#dc2626", size: 4 }
       }
-    }
-  });
+    ],
+    {
+      title,
+      height: 230,
+      margin: { l: 48, r: 16, t: 32, b: 44 },
+      xaxis: { title: "Frequency (Hz)" },
+      yaxis: { title: "Amplitude" }
+    },
+    { responsive: true, displayModeBar: false }
+  );
 }
 
 function parseChordOrThrow(rawValue: string): number[] {
@@ -268,21 +248,8 @@ function analyzeCurrentChord(
 
   renderNotation(chord);
 
-  currentWaveformChart?.destroy();
-  currentSpectrumChart?.destroy();
-
-  currentWaveformChart = createWaveformChart(
-    waveformChartCanvas,
-    "Waveform",
-    waveform.time,
-    waveform.amplitude
-  );
-  currentSpectrumChart = createSpectrumChart(
-    spectrumChartCanvas,
-    "Spectrum",
-    spectrum.frequency,
-    spectrum.amplitude
-  );
+  renderWaveformChart(waveformChartTarget, "Waveform", waveform.time, waveform.amplitude);
+  renderSpectrumChart(spectrumChartTarget, "Spectrum", spectrum.frequency, spectrum.amplitude);
 
   if (options.addToHistory ?? true) {
     historyRows.push({
@@ -295,18 +262,18 @@ function analyzeCurrentChord(
 }
 
 function renderExamplePair(
-  waveCanvasId: string,
-  specCanvasId: string,
+  wavePlotId: string,
+  specPlotId: string,
   chord: number[],
   label: string,
   waveformLengthSec: number,
   waveHarmonics: number,
   spectrumHarmonics: number
-): ChartPair {
-  const waveCanvas = document.querySelector<HTMLCanvasElement>(waveCanvasId);
-  const specCanvas = document.querySelector<HTMLCanvasElement>(specCanvasId);
-  if (!waveCanvas || !specCanvas) {
-    throw new Error(`missing example canvas for ${label}`);
+): void {
+  const wavePlot = document.querySelector<HTMLElement>(wavePlotId);
+  const specPlot = document.querySelector<HTMLElement>(specPlotId);
+  if (!wavePlot || !specPlot) {
+    throw new Error(`missing example plot target for ${label}`);
   }
 
   const waveSpectrum = expandMidiToSpectrum(chord, waveHarmonics, 1);
@@ -316,15 +283,8 @@ function renderExamplePair(
   });
   const specSpectrum = expandMidiToSpectrum(chord, spectrumHarmonics, 1);
 
-  return {
-    waveform: createWaveformChart(waveCanvas, `${label} waveform`, waveform.time, waveform.amplitude),
-    spectrum: createSpectrumChart(
-      specCanvas,
-      `${label} spectrum`,
-      specSpectrum.frequency,
-      specSpectrum.amplitude
-    )
-  };
+  renderWaveformChart(wavePlot, `${label} waveform`, waveform.time, waveform.amplitude);
+  renderSpectrumChart(specPlot, `${label} spectrum`, specSpectrum.frequency, specSpectrum.amplitude);
 }
 
 function renderNotebookExamples(): void {
