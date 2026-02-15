@@ -24,11 +24,11 @@ const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
 const historyBody = document.querySelector<HTMLElement>("#history-body");
 const errorMessage = document.querySelector<HTMLElement>("#error-message");
-const sectionTitle = document.querySelector<HTMLElement>("#section-title");
 const sectionContent = document.querySelector<HTMLElement>("#section-content");
 const prevSectionBtn = document.querySelector<HTMLButtonElement>("#prev-section-btn");
 const nextSectionBtn = document.querySelector<HTMLButtonElement>("#next-section-btn");
-const footerSectionTitle = document.querySelector<HTMLElement>("#footer-section-title");
+const headerSectionTitle = document.querySelector<HTMLElement>("#header-section-title");
+const footerSectionIndex = document.querySelector<HTMLElement>("#footer-section-index");
 
 const panelElements: Record<PanelId, HTMLElement | null> = {
   controls: document.querySelector<HTMLElement>("#panel-controls"),
@@ -46,11 +46,11 @@ if (
   !periodicityValue ||
   !historyBody ||
   !errorMessage ||
-  !sectionTitle ||
   !sectionContent ||
   !prevSectionBtn ||
   !nextSectionBtn ||
-  !footerSectionTitle
+  !headerSectionTitle ||
+  !footerSectionIndex
 ) {
   throw new Error("missing required DOM nodes");
 }
@@ -66,11 +66,33 @@ if (!notationTarget) {
 
 const waveformChartTarget = document.querySelector<HTMLElement>("#waveform-chart");
 const spectrumChartTarget = document.querySelector<HTMLElement>("#spectrum-chart");
-if (!waveformChartTarget || !spectrumChartTarget) {
+const currentWaveformTab = document.querySelector<HTMLButtonElement>("#current-waveform-tab");
+const currentSpectrumTab = document.querySelector<HTMLButtonElement>("#current-spectrum-tab");
+const currentWaveformPanel = document.querySelector<HTMLElement>("#current-waveform-panel");
+const currentSpectrumPanel = document.querySelector<HTMLElement>("#current-spectrum-panel");
+if (
+  !waveformChartTarget ||
+  !spectrumChartTarget ||
+  !currentWaveformTab ||
+  !currentSpectrumTab ||
+  !currentWaveformPanel ||
+  !currentSpectrumPanel
+) {
   throw new Error("missing current plot targets");
 }
 
 const historyRows: HistoryRow[] = [];
+
+function setCurrentVisualisationTab(tab: "waveform" | "spectrum"): void {
+  const waveformActive = tab === "waveform";
+  currentWaveformTab.classList.toggle("active", waveformActive);
+  currentWaveformTab.setAttribute("aria-selected", String(waveformActive));
+  currentWaveformPanel.hidden = !waveformActive;
+
+  currentSpectrumTab.classList.toggle("active", !waveformActive);
+  currentSpectrumTab.setAttribute("aria-selected", String(!waveformActive));
+  currentSpectrumPanel.hidden = waveformActive;
+}
 
 function sectionHash(slug: string): string {
   return `#/${slug}`;
@@ -90,7 +112,6 @@ function sectionIndexFromHash(): number {
 
 function renderSection(index: number): void {
   const section = sections[index];
-  sectionTitle.textContent = section.title;
   sectionContent.innerHTML = section.contentHtml;
 
   const visiblePanels = new Set(section.panels);
@@ -101,7 +122,8 @@ function renderSection(index: number): void {
     panelElement.hidden = !visiblePanels.has(panelId);
   }
 
-  footerSectionTitle.textContent = `(${index + 1}/${sections.length}) ${section.title}`;
+  headerSectionTitle.textContent = section.title;
+  footerSectionIndex.textContent = `${index + 1}/${sections.length}`;
   prevSectionBtn.disabled = index === 0;
   nextSectionBtn.disabled = index === sections.length - 1;
 }
@@ -236,7 +258,7 @@ function analyzeCurrentChord(
 ): void {
   const chord = parseChordOrThrow(chordInput.value);
   const numHarmonics = 11;
-  const waveformLengthSec = 0.05;
+  const waveformLengthSec = 0.5;
   const sampleRate = sampleRateForVisualization(waveformLengthSec);
   const spectrum = expandMidiToSpectrum(chord, numHarmonics, 1);
   const waveform = waveformFromSpectrum(spectrum, { lengthSec: waveformLengthSec, sampleRate });
@@ -382,6 +404,15 @@ window.addEventListener("hashchange", () => {
 
 renderNotebookExamples();
 analyzeCurrentChord({ addToHistory: false });
+setCurrentVisualisationTab("waveform");
+
+currentWaveformTab.addEventListener("click", () => {
+  setCurrentVisualisationTab("waveform");
+});
+
+currentSpectrumTab.addEventListener("click", () => {
+  setCurrentVisualisationTab("spectrum");
+});
 
 if (!location.hash) {
   navigateToIndex(0);
