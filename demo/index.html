@@ -19,18 +19,14 @@
 
       <section class="panel controls card mb-3" id="panel-controls">
         <form id="analysis-form" class="row g-2 align-items-start control-row">
-          <label for="chord-input" class="col-md-2 col-form-label fw-semibold control-label">Chord</label>
-          <div class="col-md-8 chord-column">
+          <div class="col-md-3 d-flex flex-column gap-2">
+            <label for="chord-input" class="fw-semibold control-label">Chord</label>
             <input id="chord-input" class="form-control" type="text" value="60 64 67" />
+          </div>
+          <div class="col-md-9">
             <div id="notation"></div>
           </div>
-          <div class="col-md-2 d-grid">
-            <button id="analyze-btn" class="btn btn-primary" type="submit">Enter</button>
-          </div>
         </form>
-        <button id="reset-history-btn" class="btn btn-outline-secondary btn-sm mt-2" type="button">
-          Reset history
-        </button>
         <p id="error-message" class="text-danger mt-2 mb-0" hidden></p>
       </section>
 
@@ -94,6 +90,9 @@
 
       <section class="panel card mb-3" id="panel-history">
         <h2 class="h4">Analysis history</h2>
+        <button id="reset-history-btn" class="btn btn-outline-secondary btn-sm mb-2" type="button">
+          Reset history
+        </button>
         <table class="table table-sm">
           <thead>
             <tr>

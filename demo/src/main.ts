@@ -161,7 +161,7 @@ function midiToAbcNote(midi: number): string {
 
 function renderNotation(chord: number[]): void {
   const abcChord = `[${chord.map(midiToAbcNote).join("")}]`;
-  const abc = `X:1\nL:1/1\nM:4/4\nK:C\n${abcChord}|`;
+  const abc = `X:1\nL:1/1\nM:none\nK:C\n${abcChord}|`;
   abcjs.renderAbc(notationTarget, abc, { responsive: "resize", staffwidth: 520 });
 }
 
@@ -377,14 +377,30 @@ function setError(message: string | null): void {
   errorMessage.textContent = message;
 }
 
-analysisForm.addEventListener("submit", (event) => {
-  event.preventDefault();
+function runAnalysisSafely(): void {
   try {
     analyzeCurrentChord();
     setError(null);
   } catch (error) {
     setError(error instanceof Error ? error.message : "unexpected error");
   }
+}
+
+analysisForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  runAnalysisSafely();
+});
+
+chordInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") {
+    return;
+  }
+  event.preventDefault();
+  runAnalysisSafely();
+});
+
+chordInput.addEventListener("blur", () => {
+  runAnalysisSafely();
 });
 
 resetHistoryBtn.addEventListener("click", () => {

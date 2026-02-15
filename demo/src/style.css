@@ -44,6 +44,10 @@ body {
   min-width: 0;
 }
 
+#chord-input {
+  max-width: 200px;
+}
+
 #reset-history-btn {
   margin-top: 0.5rem;
 }
