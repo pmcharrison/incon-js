@@ -71,6 +71,7 @@ if (!notationTarget) {
 const waveformChartTarget = document.querySelector<HTMLElement>("#waveform-chart");
 const spectrumChartTarget = document.querySelector<HTMLElement>("#spectrum-chart");
 const waveformZoomSlider = document.querySelector<HTMLInputElement>("#waveform-zoom-slider");
+const waveformZoomTooltip = document.querySelector<HTMLElement>(".waveform-zoom-tooltip");
 const currentWaveformTab = document.querySelector<HTMLButtonElement>("#current-waveform-tab");
 const currentSpectrumTab = document.querySelector<HTMLButtonElement>("#current-spectrum-tab");
 const currentWaveformPanel = document.querySelector<HTMLElement>("#current-waveform-panel");
@@ -79,6 +80,7 @@ if (
   !waveformChartTarget ||
   !spectrumChartTarget ||
   !waveformZoomSlider ||
+  !waveformZoomTooltip ||
   !currentWaveformTab ||
   !currentSpectrumTab ||
   !currentWaveformPanel ||
@@ -250,11 +252,11 @@ function renderWaveformChart(
   const xaxis =
     options.zoomWindowSec && options.zoomWindowSec > 0
       ? {
-          title: "Time (s)",
+          title: { text: "Time (seconds)" },
           range: [0, options.zoomWindowSec] as [number, number]
         }
       : {
-          title: "Time (s)"
+          title: { text: "Time (seconds)" }
         };
 
   void Plotly.react(
@@ -274,7 +276,7 @@ function renderWaveformChart(
       height: 230,
       margin: { l: 48, r: 16, t: 32, b: 44 },
       xaxis,
-      yaxis: { title: "Amplitude" }
+      yaxis: { title: { text: "Amplitude" } }
     },
     { responsive: true, displayModeBar: false }
   );
@@ -286,25 +288,37 @@ function renderSpectrumChart(
   frequency: number[],
   amplitude: number[]
 ): void {
+  const idealizedFrequency: number[] = [];
+  const idealizedAmplitude: number[] = [];
+  for (let index = 0; index < frequency.length; index += 1) {
+    const currentFrequency = frequency[index];
+    const currentAmplitude = amplitude[index];
+    if (!Number.isFinite(currentFrequency) || !Number.isFinite(currentAmplitude)) {
+      continue;
+    }
+    idealizedFrequency.push(currentFrequency, currentFrequency, currentFrequency);
+    idealizedAmplitude.push(0, currentAmplitude, 0);
+  }
+
   void Plotly.react(
     target,
     [
       {
         type: "scatter",
-        mode: "lines+markers",
+        mode: "lines",
         name: title,
-        x: frequency,
-        y: amplitude,
-        line: { color: "#dc2626", width: 1 },
-        marker: { color: "#dc2626", size: 4 }
+        x: idealizedFrequency,
+        y: idealizedAmplitude,
+        line: { color: "#dc2626", width: 1 }
       }
     ],
     {
       title,
       height: 230,
       margin: { l: 48, r: 16, t: 32, b: 44 },
-      xaxis: { title: "Frequency (Hz)" },
-      yaxis: { title: "Amplitude" }
+      xaxis: { title: { text: "Frequency (Hz)" } },
+      yaxis: { title: { text: "Amplitude" } },
+      showlegend: false
     },
     { responsive: true, displayModeBar: false }
   );
@@ -380,6 +394,24 @@ function zoomWindowSecFromRelayoutEvent(eventData: Record<string, unknown>): num
 
 function syncWaveformZoomControl(): void {
   waveformZoomSlider.value = String(Math.round((1 - clamp(currentWaveformZoomNormalized, 0, 1)) * 100));
+  setWaveformZoomTooltipPosition();
+}
+
+function setWaveformZoomTooltipPosition(): void {
+  const sliderRect = waveformZoomSlider.getBoundingClientRect();
+  if (sliderRect.width <= 0) {
+    return;
+  }
+  const sliderMin = Number(waveformZoomSlider.min);
+  const sliderMax = Number(waveformZoomSlider.max);
+  const sliderValue = Number(waveformZoomSlider.value);
+  const minValue = Number.isFinite(sliderMin) ? sliderMin : 0;
+  const maxValue = Number.isFinite(sliderMax) ? sliderMax : 100;
+  const clampedValue = clamp(Number.isFinite(sliderValue) ? sliderValue : minValue, minValue, maxValue);
+  const normalized =
+    maxValue > minValue ? (clampedValue - minValue) / (maxValue - minValue) : 0;
+  const sliderX = normalized * sliderRect.width;
+  waveformZoomTooltip.style.left = `${sliderX}px`;
 }
 
 function renderCurrentWaveformFromState(): void {
@@ -613,6 +645,14 @@ waveformZoomSlider.addEventListener("input", () => {
   }
   currentWaveformZoomNormalized = clamp(1 - sliderValue / 100, 0, 1);
   renderCurrentWaveformFromState();
+});
+
+waveformZoomSlider.addEventListener("mouseenter", () => {
+  setWaveformZoomTooltipPosition();
+});
+
+waveformZoomSlider.addEventListener("focus", () => {
+  setWaveformZoomTooltipPosition();
 });
 
 resetHistoryBtn.addEventListener("click", () => {
