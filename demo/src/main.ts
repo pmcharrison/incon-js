@@ -220,16 +220,39 @@ function formatNumber(value: number): string {
   return value.toFixed(3);
 }
 
+function interpolateRgb(start: [number, number, number], end: [number, number, number], t: number): string {
+  const r = Math.round(start[0] + (end[0] - start[0]) * t);
+  const g = Math.round(start[1] + (end[1] - start[1]) * t);
+  const b = Math.round(start[2] + (end[2] - start[2]) * t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function boundedGradientColor(value: number, min: number, max: number): string {
+  const green: [number, number, number] = [22, 163, 74];
+  const darkRed: [number, number, number] = [127, 29, 29];
+  if (max <= min) {
+    return interpolateRgb(green, darkRed, 0);
+  }
+  const normalized = clamp((value - min) / (max - min), 0, 1);
+  return interpolateRgb(green, darkRed, normalized);
+}
+
 function setModelOutputValues(roughness: number, periodicity: number): void {
   const formattedRoughness = formatNumber(roughness);
   const formattedPeriodicity = formatNumber(periodicity);
+  const roughnessColor = boundedGradientColor(roughness, 0, 0.9);
+  const periodLengthColor = boundedGradientColor(periodicity, 1, 10);
   roughnessValue.textContent = formattedRoughness;
+  roughnessValue.style.color = roughnessColor;
   periodicityValue.textContent = formattedPeriodicity;
+  periodicityValue.style.color = periodLengthColor;
   if (roughnessValueInline) {
     roughnessValueInline.textContent = formattedRoughness;
+    roughnessValueInline.style.color = roughnessColor;
   }
   if (periodicityValueInline) {
     periodicityValueInline.textContent = formattedPeriodicity;
+    periodicityValueInline.style.color = periodLengthColor;
   }
 }
 
