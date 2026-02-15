@@ -1,7 +1,9 @@
 import abcjs from "abcjs";
 import Plotly from "plotly.js-dist-min";
 import {
+  applyLinearFade,
   expandMidiToSpectrum,
+  normalizePeak,
   parseChordInput,
   periodicityScore,
   roughnessHutch,
@@ -20,6 +22,7 @@ type HistoryRow = {
 const chordInput = document.querySelector<HTMLInputElement>("#chord-input");
 const analysisForm = document.querySelector<HTMLFormElement>("#analysis-form");
 const resetHistoryBtn = document.querySelector<HTMLButtonElement>("#reset-history-btn");
+const playChordBtn = document.querySelector<HTMLButtonElement>("#play-chord-btn");
 const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
 const historyBody = document.querySelector<HTMLElement>("#history-body");
@@ -42,6 +45,7 @@ if (
   !chordInput ||
   !analysisForm ||
   !resetHistoryBtn ||
+  !playChordBtn ||
   !roughnessValue ||
   !periodicityValue ||
   !historyBody ||
@@ -82,6 +86,64 @@ if (
 }
 
 const historyRows: HistoryRow[] = [];
+let currentWaveformForPlayback: { samples: number[]; sampleRate: number } | null = null;
+let audioContext: AudioContext | null = null;
+let activeSource: AudioBufferSourceNode | null = null;
+const playbackGain = 0.6;
+
+function ensureAudioContext(): AudioContext {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+  }
+  return audioContext;
+}
+
+function stopActivePlayback(): void {
+  if (!activeSource) {
+    return;
+  }
+
+  activeSource.stop();
+  activeSource.disconnect();
+  activeSource = null;
+}
+
+async function playCurrentWaveform(): Promise<void> {
+  if (!currentWaveformForPlayback || currentWaveformForPlayback.samples.length === 0) {
+    throw new Error("run an analysis first to generate audio");
+  }
+
+  const context = ensureAudioContext();
+  if (context.state === "suspended") {
+    await context.resume();
+  }
+
+  stopActivePlayback();
+
+  const source = context.createBufferSource();
+  const fadedSamples = applyLinearFade(
+    currentWaveformForPlayback.samples,
+    currentWaveformForPlayback.sampleRate
+  );
+  const playbackSamples = normalizePeak(Array.from(fadedSamples), 0.9);
+  const buffer = context.createBuffer(1, playbackSamples.length, currentWaveformForPlayback.sampleRate);
+  buffer.getChannelData(0).set(playbackSamples);
+  source.buffer = buffer;
+  const gainNode = context.createGain();
+  gainNode.gain.value = playbackGain;
+  source.connect(gainNode);
+  gainNode.connect(context.destination);
+  source.onended = () => {
+    if (activeSource === source) {
+      activeSource = null;
+    }
+    source.disconnect();
+    gainNode.disconnect();
+  };
+
+  activeSource = source;
+  source.start();
+}
 
 function setCurrentVisualisationTab(tab: "waveform" | "spectrum"): void {
   const waveformActive = tab === "waveform";
@@ -173,8 +235,14 @@ function renderWaveformChart(
   target: HTMLElement,
   title: string,
   time: number[],
-  amplitude: number[]
+  amplitude: number[],
+  zoomWindowSec?: number
 ): void {
+  const xaxis =
+    zoomWindowSec && zoomWindowSec > 0
+      ? { title: "Time (s)", range: [0, zoomWindowSec] as [number, number] }
+      : { title: "Time (s)" };
+
   void Plotly.react(
     target,
     [
@@ -191,7 +259,7 @@ function renderWaveformChart(
       title,
       height: 230,
       margin: { l: 48, r: 16, t: 32, b: 44 },
-      xaxis: { title: "Time (s)" },
+      xaxis,
       yaxis: { title: "Amplitude" }
     },
     { responsive: true, displayModeBar: false }
@@ -242,6 +310,10 @@ function sampleRateForVisualization(lengthSec: number): number {
   return Math.max(1000, Math.min(44100, inferred));
 }
 
+function sampleRateForPlayback(): number {
+  return 44100;
+}
+
 function renderHistoryTable(): void {
   historyBody.innerHTML = "";
   for (const row of historyRows) {
@@ -258,19 +330,38 @@ function analyzeCurrentChord(
 ): void {
   const chord = parseChordOrThrow(chordInput.value);
   const numHarmonics = 11;
-  const waveformLengthSec = 0.5;
-  const sampleRate = sampleRateForVisualization(waveformLengthSec);
+  const waveformLengthSec = 2;
+  const waveformZoomSec = 0.5;
+  const visualizationSampleRate = sampleRateForVisualization(waveformLengthSec);
+  const playbackSampleRate = sampleRateForPlayback();
   const spectrum = expandMidiToSpectrum(chord, numHarmonics, 1);
-  const waveform = waveformFromSpectrum(spectrum, { lengthSec: waveformLengthSec, sampleRate });
+  const waveform = waveformFromSpectrum(spectrum, {
+    lengthSec: waveformLengthSec,
+    sampleRate: visualizationSampleRate
+  });
+  const playbackWaveform = waveformFromSpectrum(spectrum, {
+    lengthSec: waveformLengthSec,
+    sampleRate: playbackSampleRate
+  });
   const roughness = roughnessHutch(chord, { numHarmonics, rollOff: 1 });
   const periodicity = periodicityScore(chord);
+  currentWaveformForPlayback = {
+    samples: playbackWaveform.amplitude.slice(),
+    sampleRate: playbackSampleRate
+  };
 
   roughnessValue.textContent = formatNumber(roughness);
   periodicityValue.textContent = formatNumber(periodicity);
 
   renderNotation(chord);
 
-  renderWaveformChart(waveformChartTarget, "Waveform", waveform.time, waveform.amplitude);
+  renderWaveformChart(
+    waveformChartTarget,
+    "Waveform",
+    waveform.time,
+    waveform.amplitude,
+    waveformZoomSec
+  );
   renderSpectrumChart(spectrumChartTarget, "Spectrum", spectrum.frequency, spectrum.amplitude);
 
   if (options.addToHistory ?? true) {
@@ -364,6 +455,8 @@ function runAnalysisSafely(): void {
     analyzeCurrentChord();
     setError(null);
   } catch (error) {
+    currentWaveformForPlayback = null;
+    stopActivePlayback();
     setError(error instanceof Error ? error.message : "unexpected error");
   }
 }
@@ -388,6 +481,16 @@ chordInput.addEventListener("blur", () => {
 resetHistoryBtn.addEventListener("click", () => {
   historyRows.length = 0;
   renderHistoryTable();
+});
+
+playChordBtn.addEventListener("click", () => {
+  void playCurrentWaveform()
+    .then(() => {
+      setError(null);
+    })
+    .catch((error: unknown) => {
+      setError(error instanceof Error ? error.message : "unexpected error");
+    });
 });
 
 prevSectionBtn.addEventListener("click", () => {

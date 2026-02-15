@@ -2,6 +2,7 @@ export type { ChordInput, RoughnessInput, Spectrum, SpectrumInput } from "./musi
 export { expandMidiToSpectrum, midiToFrequency, parseChordInput } from "./music.js";
 export { periodicityScore, waveformFromSpectrum } from "./analysis.js";
 export type { Waveform, WaveformOptions } from "./analysis.js";
+export { applyLinearFade, normalizePeak } from "./audio.js";
 export {
   hutchCbw,
   hutchDissonanceFunction,

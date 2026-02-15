@@ -84,6 +84,10 @@ body {
   width: auto !important;
 }
 
+#play-chord-btn {
+  min-width: 7.5rem;
+}
+
 #reset-history-btn {
   margin-top: 0.5rem;
 }
