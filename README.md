@@ -19,15 +19,25 @@ npm test
 
 ## Run the HTML demo
 
+From the project root:
+
 ```bash
-npm run demo
+npm install   # if you haven't already
+npm run demo -- --host 127.0.0.1 --port 4173
 ```
 
-Build a production bundle for the demo:
+Open **http://127.0.0.1:4173/** in your browser.
+
+**Quick usage:** Enter MIDI notes (e.g. `60 64 67`), set Harmonics and Wave sec, then click **Analyze chord** or press Enter. Use the preset buttons for example chords; use **Reset history** to clear the results table.
+
+To build and preview a production bundle:
 
 ```bash
 npm run demo:build
+npm run demo:preview -- --host 127.0.0.1 --port 4173
 ```
+
+If the port is in use, pick another (e.g. `5174`) and open the URL shown in the terminal.
 
 ## Usage
 
