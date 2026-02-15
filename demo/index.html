@@ -101,10 +101,13 @@
             </p>
             <p class="mb-0">
               <span class="model-tooltip">
-                <span class="fw-semibold model-tooltip-anchor" tabindex="0">Periodicity</span>
+                <span class="fw-semibold model-tooltip-anchor" tabindex="0">
+                  Period length (relative)
+                </span>
                 <span class="model-tooltip-content">
-                  An inverted Stolzenburg-style harmonicity measure based on shared periodic
-                  structure across notes.
+                  Relative period length, as estimated by Stolzenburg's model. Corresponds to
+                  the number of times the chord's fundamental frequency divides into the
+                  bass note's frequency.
                 </span>
               </span>
               <br />
@@ -117,7 +120,7 @@
       <section class="panel metrics card mb-3" id="panel-metrics">
         <h2 class="h4">Computed metrics</h2>
         <p>Roughness (Hutchinson and Knopoff): <strong id="roughness-value">-</strong></p>
-        <p>Periodicity score (inverted Stolzenburg): <strong id="periodicity-value">-</strong></p>
+        <p>Period length (relative): <strong id="periodicity-value">-</strong></p>
       </section>
 
       <section class="panel charts card mb-3" id="panel-examples">
@@ -168,7 +171,7 @@
             <tr>
               <th>Chord</th>
               <th>Roughness</th>
-              <th>Periodicity</th>
+              <th>Period length (relative)</th>
             </tr>
           </thead>
           <tbody id="history-body"></tbody>

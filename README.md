@@ -49,6 +49,7 @@ import {
   hutchCbw,
   hutchG,
   parseChordInput,
+  periodLengthRelative,
   periodicityScore,
   roughnessHutch,
   smoothLogPeriodicity,
@@ -62,13 +63,14 @@ const roughness = roughnessHutch("60 64 67", { numHarmonics: 11 });
 
 // Stolzenburg (2015)
 const periodicity = smoothLogPeriodicity([0, 3, 7]);
-const uiScore = periodicityScore([60, 64, 67]);
+const periodLength = periodLengthRelative([60, 64, 67]);
+const legacyAlias = periodicityScore([60, 64, 67]);
 
 const chord = parseChordInput("60 64 67");
 const spectrum = expandMidiToSpectrum(chord, 11, 1);
 const waveform = waveformFromSpectrum(spectrum, { lengthSec: 0.05 });
 
-console.log({ cbw, g, roughness, periodicity, uiScore, waveform });
+console.log({ cbw, g, roughness, periodicity, periodLength, legacyAlias, waveform });
 ```
 
 ## Notes

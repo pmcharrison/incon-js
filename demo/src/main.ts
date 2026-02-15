@@ -5,7 +5,7 @@ import {
   expandMidiToSpectrum,
   normalizePeak,
   parseChordInput,
-  periodicityScore,
+  periodLengthRelative,
   roughnessHutch,
   waveformFromSpectrum
 } from "incon-js";
@@ -521,7 +521,7 @@ function analyzeCurrentChord(
     sampleRate: playbackSampleRate
   });
   const roughness = roughnessHutch(chord, { numHarmonics, rollOff: 1 });
-  const periodicity = periodicityScore(chord);
+  const periodicity = periodLengthRelative(chord);
   currentWaveformForPlayback = {
     samples: playbackWaveform.amplitude.slice(),
     sampleRate: playbackSampleRate

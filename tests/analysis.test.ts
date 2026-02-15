@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { periodicityScore, waveformFromSpectrum } from "../src/analysis.js";
+import { periodLengthRelative, periodicityScore, waveformFromSpectrum } from "../src/analysis.js";
 import { smoothLogPeriodicity } from "../src/stolzenburg.js";
 
-describe("periodicityScore", () => {
-  it("inverts smooth log periodicity on notebook scale", () => {
+describe("periodLengthRelative", () => {
+  it("returns exponentiated smooth log periodicity", () => {
     const chord = [60, 64, 67];
-    expect(periodicityScore(chord)).toBeCloseTo(5 - smoothLogPeriodicity(chord), 12);
+    expect(periodLengthRelative(chord)).toBeCloseTo(Math.pow(2, smoothLogPeriodicity(chord)), 12);
+  });
+});
+
+describe("periodicityScore", () => {
+  it("matches periodLengthRelative as a compatibility alias", () => {
+    const chord = [60, 64, 67];
+    expect(periodicityScore(chord)).toBeCloseTo(periodLengthRelative(chord), 12);
   });
 });
 

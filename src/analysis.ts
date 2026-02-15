@@ -63,5 +63,9 @@ export function waveformFromSpectrum(
 }
 
 export function periodicityScore(input: ChordInput, d = 0.011): number {
-  return 5 - smoothLogPeriodicity(input, d);
+  return periodLengthRelative(input, d);
+}
+
+export function periodLengthRelative(input: ChordInput, d = 0.011): number {
+  return Math.pow(2, smoothLogPeriodicity(input, d));
 }
