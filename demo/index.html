@@ -7,20 +7,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <main class="layout">
+    <header class="page-header">
       <h1>Consonance models</h1>
-      <p class="subtitle">Notebook-inspired, section-by-section exploration of consonance models.</p>
+    </header>
 
-      <section class="panel pagination">
-        <h2>Sections</h2>
-        <ol id="section-links" class="section-links"></ol>
-        <div class="pagination-controls">
-          <button id="prev-section-btn" type="button">Previous section</button>
-          <span id="section-progress" aria-live="polite"></span>
-          <button id="next-section-btn" type="button">Next section</button>
-        </div>
-      </section>
-
+    <main class="layout">
       <section class="panel" id="narrative-panel">
         <h2 id="section-title"></h2>
         <div id="section-content"></div>
@@ -131,6 +122,12 @@
         </table>
       </section>
     </main>
+
+    <footer class="page-footer">
+      <button id="prev-section-btn" type="button">Previous page</button>
+      <span id="footer-section-title" aria-live="polite"></span>
+      <button id="next-section-btn" type="button">Next page</button>
+    </footer>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -28,7 +28,7 @@ npm run demo -- --host 127.0.0.1 --port 4173
 
 Open **<http://127.0.0.1:4173/>** in your browser.
 
-**Quick usage:** Use the section navigation at the top to move through the notebook-style narrative. On interactive sections, enter MIDI notes (e.g. `60 64 67`), set Harmonics and Wave sec, then click **Analyze chord** or press Enter. Use the preset buttons for example chords; use **Reset history** to clear the results table.
+**Quick usage:** Use the **Previous page** and **Next page** controls in the footer to move through the notebook-style narrative. On interactive sections, enter MIDI notes (e.g. `60 64 67`), set Harmonics and Wave sec, then click **Analyze chord** or press Enter. Use the preset buttons for example chords; use **Reset history** to clear the results table.
 
 Narrative pages are authored as separate HTML files in `demo/src/pages/` and composed with shared snippets via `demo/src/shared-components.ts`.
 

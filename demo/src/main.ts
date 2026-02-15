@@ -41,12 +41,11 @@ const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
 const historyBody = document.querySelector<HTMLElement>("#history-body");
 const errorMessage = document.querySelector<HTMLElement>("#error-message");
-const sectionLinks = document.querySelector<HTMLOListElement>("#section-links");
 const sectionTitle = document.querySelector<HTMLElement>("#section-title");
 const sectionContent = document.querySelector<HTMLElement>("#section-content");
 const prevSectionBtn = document.querySelector<HTMLButtonElement>("#prev-section-btn");
 const nextSectionBtn = document.querySelector<HTMLButtonElement>("#next-section-btn");
-const sectionProgress = document.querySelector<HTMLElement>("#section-progress");
+const footerSectionTitle = document.querySelector<HTMLElement>("#footer-section-title");
 
 const panelElements: Record<PanelId, HTMLElement | null> = {
   controls: document.querySelector<HTMLElement>("#panel-controls"),
@@ -67,12 +66,11 @@ if (
   !periodicityValue ||
   !historyBody ||
   !errorMessage ||
-  !sectionLinks ||
   !sectionTitle ||
   !sectionContent ||
   !prevSectionBtn ||
   !nextSectionBtn ||
-  !sectionProgress
+  !footerSectionTitle
 ) {
   throw new Error("missing required DOM nodes");
 }
@@ -125,15 +123,9 @@ function renderSection(index: number): void {
     panelElement.hidden = !visiblePanels.has(panelId);
   }
 
-  sectionProgress.textContent = `Section ${index + 1} of ${sections.length}`;
+  footerSectionTitle.textContent = `(${index + 1}/${sections.length}) ${section.title}`;
   prevSectionBtn.disabled = index === 0;
   nextSectionBtn.disabled = index === sections.length - 1;
-
-  for (const link of sectionLinks.querySelectorAll<HTMLAnchorElement>("a[data-section-slug]")) {
-    const isActive = link.dataset.sectionSlug === section.slug;
-    link.classList.toggle("is-active", isActive);
-    link.setAttribute("aria-current", isActive ? "page" : "false");
-  }
 }
 
 function navigateToIndex(index: number): void {
@@ -394,19 +386,6 @@ function renderNotebookExamples(): void {
   );
 }
 
-function renderSectionLinks(): void {
-  sectionLinks.innerHTML = "";
-  for (const section of sections) {
-    const li = document.createElement("li");
-    const link = document.createElement("a");
-    link.href = sectionHash(section.slug);
-    link.dataset.sectionSlug = section.slug;
-    link.textContent = section.title;
-    li.appendChild(link);
-    sectionLinks.appendChild(li);
-  }
-}
-
 function setError(message: string | null): void {
   if (!message) {
     errorMessage.hidden = true;
@@ -462,7 +441,6 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".preset-btn")
   });
 }
 
-renderSectionLinks();
 renderNotebookExamples();
 analyzeCurrentChord({ addToHistory: false });
 
