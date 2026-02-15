@@ -25,6 +25,8 @@ const resetHistoryBtn = document.querySelector<HTMLButtonElement>("#reset-histor
 const playChordBtn = document.querySelector<HTMLButtonElement>("#play-chord-btn");
 const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
+const roughnessValueInline = document.querySelector<HTMLElement>("#roughness-value-inline");
+const periodicityValueInline = document.querySelector<HTMLElement>("#periodicity-value-inline");
 const historyBody = document.querySelector<HTMLElement>("#history-body");
 const errorMessage = document.querySelector<HTMLElement>("#error-message");
 const sectionContent = document.querySelector<HTMLElement>("#section-content");
@@ -216,6 +218,19 @@ function renderCurrentRoute(): void {
 
 function formatNumber(value: number): string {
   return value.toFixed(3);
+}
+
+function setModelOutputValues(roughness: number, periodicity: number): void {
+  const formattedRoughness = formatNumber(roughness);
+  const formattedPeriodicity = formatNumber(periodicity);
+  roughnessValue.textContent = formattedRoughness;
+  periodicityValue.textContent = formattedPeriodicity;
+  if (roughnessValueInline) {
+    roughnessValueInline.textContent = formattedRoughness;
+  }
+  if (periodicityValueInline) {
+    periodicityValueInline.textContent = formattedPeriodicity;
+  }
 }
 
 function midiToAbcNote(midi: number): string {
@@ -474,6 +489,7 @@ function analyzeCurrentChord(
   } = {}
 ): void {
   const chord = parseChordOrThrow(chordInput.value);
+  chordInput.value = chord.join(" ");
   const numHarmonics = 11;
   const waveformLengthSec = 2;
   currentWaveformDurationSec = waveformLengthSec;
@@ -515,8 +531,7 @@ function analyzeCurrentChord(
     amplitude: waveform.amplitude.slice()
   };
 
-  roughnessValue.textContent = formatNumber(roughness);
-  periodicityValue.textContent = formatNumber(periodicity);
+  setModelOutputValues(roughness, periodicity);
 
   renderNotation(chord);
 

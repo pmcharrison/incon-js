@@ -7,16 +7,22 @@ export type ChordInput = number[] | string;
 export type SpectrumInput = Spectrum | [number[], number[]];
 export type RoughnessInput = ChordInput | SpectrumInput;
 
+function normalizeChord(midi: number[]): number[] {
+  return Array.from(new Set(midi)).sort((a, b) => a - b);
+}
+
 export function parseChordInput(input: ChordInput): number[] {
   if (Array.isArray(input)) {
-    return input.map(Number);
+    return normalizeChord(input.map(Number));
   }
 
-  return input
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length > 0)
-    .map((token) => Number(token));
+  return normalizeChord(
+    input
+      .trim()
+      .split(/\s+/)
+      .filter((token) => token.length > 0)
+      .map((token) => Number(token))
+  );
 }
 
 export function midiToFrequency(midi: number): number {
