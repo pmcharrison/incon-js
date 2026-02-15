@@ -318,10 +318,8 @@ function parseChordOrThrow(rawValue: string): number[] {
   return chord;
 }
 
-function sampleRateForVisualization(lengthSec: number): number {
-  const maxPoints = 2500;
-  const inferred = Math.floor(maxPoints / lengthSec);
-  return Math.max(1000, Math.min(44100, inferred));
+function sampleRateForVisualization(_lengthSec: number): number {
+  return 44100;
 }
 
 function sampleRateForPlayback(): number {
