@@ -9,12 +9,24 @@
   <body>
     <main class="layout">
       <h1>Consonance models</h1>
-      <p>
-        Type MIDI pitches separated by spaces (for example: <code>60 64 67</code>) and run an
-        analysis.
-      </p>
+      <p class="subtitle">Notebook-inspired, section-by-section exploration of consonance models.</p>
 
-      <section class="panel controls">
+      <section class="panel pagination">
+        <h2>Sections</h2>
+        <ol id="section-links" class="section-links"></ol>
+        <div class="pagination-controls">
+          <button id="prev-section-btn" type="button">Previous section</button>
+          <span id="section-progress" aria-live="polite"></span>
+          <button id="next-section-btn" type="button">Next section</button>
+        </div>
+      </section>
+
+      <section class="panel" id="narrative-panel">
+        <h2 id="section-title"></h2>
+        <div id="section-content"></div>
+      </section>
+
+      <section class="panel controls" id="panel-controls">
         <label for="chord-input">Chord input</label>
         <form id="analysis-form" class="control-row">
           <input id="chord-input" type="text" value="60 64 67" />
@@ -42,18 +54,18 @@
         <p id="error-message" class="error" hidden></p>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="panel-notation">
         <h2>Chord notation</h2>
         <div id="notation"></div>
       </section>
 
-      <section class="panel metrics">
+      <section class="panel metrics" id="panel-metrics">
         <h2>Computed metrics</h2>
         <p>Roughness (Hutchinson and Knopoff): <strong id="roughness-value">-</strong></p>
         <p>Periodicity score (inverted Stolzenburg): <strong id="periodicity-value">-</strong></p>
       </section>
 
-      <section class="panel charts">
+      <section class="panel charts" id="panel-current-visualisation">
         <h2>Current chord visualisation</h2>
         <div class="chart-grid">
           <div>
@@ -67,7 +79,7 @@
         </div>
       </section>
 
-      <section class="panel charts">
+      <section class="panel charts" id="panel-examples">
         <h2>Notebook comparison examples</h2>
         <div class="chart-grid">
           <div>
@@ -105,7 +117,7 @@
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="panel-history">
         <h2>Analysis history</h2>
         <table>
           <thead>

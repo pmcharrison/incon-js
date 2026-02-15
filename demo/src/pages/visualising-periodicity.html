@@ -1,0 +1,43 @@
+<div class="section-page">
+  <p>
+    An alternative potential explanation for consonance perception concerns the related phenomena
+    of periodicity and harmonicity. These relate closely to the mechanisms by which humans perceive
+    pitch.
+  </p>
+  <p>
+    For a chord to be "periodic" means that its waveform repeats (more or less) at a small time
+    interval. Look at the following two examples and observe how the octave waveform repeats at a
+    smaller time interval than the major third waveform (note that the repetition in the latter
+    case is inexact). Note that to simplify the visualisation the chords have been created using
+    simple pure tones rather than the standard harmonic complex tones.
+  </p>
+  <p>
+    For a chord's spectrum to be "harmonic" means that the frequency components are all
+    approximately integer multiples of a common fundamental frequency. If a chord is periodic (as
+    seen in the waveform) it will also be harmonic (as also seen in the spectrum); these are flip
+    sides of the same mathematical coin.
+  </p>
+  <p>
+    It can be quite hard to work out exactly how periodic/harmonic a chord might be simply by
+    looking at the spectrum, especially when considering real chords whose intervals are not tuned
+    in perfect integer ratios. Fortunately though we have computer models that can do this job for
+    us.
+  </p>
+  <p>
+    In this app we consider the periodicity model of Stolzenburg (2015). Again, we will not worry
+    about the details of the mathematical implementation. The important thing is that it tries to
+    quantify how often a given chord's waveform repeats itself. The number it returns corresponds
+    to the chord's period length, expressed relative to the lowest note in the chord. Longer
+    period lengths mean that the chord is <em>less</em> periodic and hence more dissonant. Note
+    that the number returned by Stolzenburg's model includes a logarithmic transformation which
+    makes it hard to compute by hand.
+  </p>
+  <p><strong>Reference:</strong></p>
+  <p>
+    Stolzenburg, F. (2015). Harmony perception by periodicity detection. Journal of Mathematics and
+    Music, 9(3), 215-238.
+    <a href="https://doi.org/10.1080/17459737.2015.1033024" target="_blank" rel="noreferrer"
+      >https://doi.org/10.1080/17459737.2015.1033024</a
+    >
+  </p>
+</div>

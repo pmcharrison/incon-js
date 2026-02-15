@@ -16,6 +16,7 @@ import {
   roughnessHutch,
   waveformFromSpectrum
 } from "incon-js";
+import { sections, type PanelId } from "./sections";
 import "./style.css";
 
 Chart.register(ScatterController, LineElement, PointElement, LinearScale, Title, Tooltip, Legend);
@@ -40,6 +41,21 @@ const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
 const historyBody = document.querySelector<HTMLElement>("#history-body");
 const errorMessage = document.querySelector<HTMLElement>("#error-message");
+const sectionLinks = document.querySelector<HTMLOListElement>("#section-links");
+const sectionTitle = document.querySelector<HTMLElement>("#section-title");
+const sectionContent = document.querySelector<HTMLElement>("#section-content");
+const prevSectionBtn = document.querySelector<HTMLButtonElement>("#prev-section-btn");
+const nextSectionBtn = document.querySelector<HTMLButtonElement>("#next-section-btn");
+const sectionProgress = document.querySelector<HTMLElement>("#section-progress");
+
+const panelElements: Record<PanelId, HTMLElement | null> = {
+  controls: document.querySelector<HTMLElement>("#panel-controls"),
+  notation: document.querySelector<HTMLElement>("#panel-notation"),
+  metrics: document.querySelector<HTMLElement>("#panel-metrics"),
+  currentVisualisation: document.querySelector<HTMLElement>("#panel-current-visualisation"),
+  examples: document.querySelector<HTMLElement>("#panel-examples"),
+  history: document.querySelector<HTMLElement>("#panel-history")
+};
 
 if (
   !chordInput ||
@@ -50,9 +66,19 @@ if (
   !roughnessValue ||
   !periodicityValue ||
   !historyBody ||
-  !errorMessage
+  !errorMessage ||
+  !sectionLinks ||
+  !sectionTitle ||
+  !sectionContent ||
+  !prevSectionBtn ||
+  !nextSectionBtn ||
+  !sectionProgress
 ) {
   throw new Error("missing required DOM nodes");
+}
+
+if (Object.values(panelElements).some((element) => !element)) {
+  throw new Error("missing required panel nodes");
 }
 
 const notationTarget = document.querySelector<HTMLElement>("#notation");
@@ -69,6 +95,61 @@ if (!waveformChartCanvas || !spectrumChartCanvas) {
 let currentWaveformChart: Chart | null = null;
 let currentSpectrumChart: Chart | null = null;
 const historyRows: HistoryRow[] = [];
+
+function sectionHash(slug: string): string {
+  return `#/${slug}`;
+}
+
+function currentSlugFromHash(): string {
+  if (!location.hash.startsWith("#/")) {
+    return sections[0].slug;
+  }
+  return location.hash.slice(2);
+}
+
+function sectionIndexFromHash(): number {
+  const index = sections.findIndex((section) => section.slug === currentSlugFromHash());
+  return index >= 0 ? index : 0;
+}
+
+function renderSection(index: number): void {
+  const section = sections[index];
+  sectionTitle.textContent = section.title;
+  sectionContent.innerHTML = section.contentHtml;
+
+  const visiblePanels = new Set(section.panels);
+  for (const [panelId, panelElement] of Object.entries(panelElements) as [
+    PanelId,
+    HTMLElement
+  ][]) {
+    panelElement.hidden = !visiblePanels.has(panelId);
+  }
+
+  sectionProgress.textContent = `Section ${index + 1} of ${sections.length}`;
+  prevSectionBtn.disabled = index === 0;
+  nextSectionBtn.disabled = index === sections.length - 1;
+
+  for (const link of sectionLinks.querySelectorAll<HTMLAnchorElement>("a[data-section-slug]")) {
+    const isActive = link.dataset.sectionSlug === section.slug;
+    link.classList.toggle("is-active", isActive);
+    link.setAttribute("aria-current", isActive ? "page" : "false");
+  }
+}
+
+function navigateToIndex(index: number): void {
+  const clamped = Math.max(0, Math.min(sections.length - 1, index));
+  location.hash = sectionHash(sections[clamped].slug);
+}
+
+function renderCurrentRoute(): void {
+  const index = sectionIndexFromHash();
+  const slug = currentSlugFromHash();
+  if (slug !== sections[index].slug) {
+    location.replace(sectionHash(sections[index].slug));
+    return;
+  }
+  renderSection(index);
+}
 
 function formatNumber(value: number): string {
   return value.toFixed(3);
@@ -313,6 +394,19 @@ function renderNotebookExamples(): void {
   );
 }
 
+function renderSectionLinks(): void {
+  sectionLinks.innerHTML = "";
+  for (const section of sections) {
+    const li = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = sectionHash(section.slug);
+    link.dataset.sectionSlug = section.slug;
+    link.textContent = section.title;
+    li.appendChild(link);
+    sectionLinks.appendChild(li);
+  }
+}
+
 function setError(message: string | null): void {
   if (!message) {
     errorMessage.hidden = true;
@@ -339,6 +433,18 @@ resetHistoryBtn.addEventListener("click", () => {
   renderHistoryTable();
 });
 
+prevSectionBtn.addEventListener("click", () => {
+  navigateToIndex(sectionIndexFromHash() - 1);
+});
+
+nextSectionBtn.addEventListener("click", () => {
+  navigateToIndex(sectionIndexFromHash() + 1);
+});
+
+window.addEventListener("hashchange", () => {
+  renderCurrentRoute();
+});
+
 for (const button of document.querySelectorAll<HTMLButtonElement>(".preset-btn")) {
   button.addEventListener("click", () => {
     chordInput.value = button.dataset.chord ?? chordInput.value;
@@ -356,5 +462,12 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".preset-btn")
   });
 }
 
+renderSectionLinks();
 renderNotebookExamples();
 analyzeCurrentChord({ addToHistory: false });
+
+if (!location.hash) {
+  navigateToIndex(0);
+} else {
+  renderCurrentRoute();
+}
