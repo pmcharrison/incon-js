@@ -61,6 +61,18 @@
             <div class="tab-content pt-3">
               <div id="current-waveform-panel" role="tabpanel" aria-labelledby="current-waveform-tab">
                 <div id="waveform-chart" class="plot-host"></div>
+                <div class="waveform-zoom-control">
+                  <input
+                    id="waveform-zoom-slider"
+                    class="form-range"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="0"
+                    aria-label="Zoom waveform"
+                  />
+                </div>
               </div>
               <div
                 id="current-spectrum-panel"

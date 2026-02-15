@@ -128,3 +128,7 @@ body {
   width: 100%;
   min-height: 230px;
 }
+
+.waveform-zoom-control {
+  margin-top: 0.5rem;
+}

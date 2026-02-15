@@ -70,6 +70,7 @@ if (!notationTarget) {
 
 const waveformChartTarget = document.querySelector<HTMLElement>("#waveform-chart");
 const spectrumChartTarget = document.querySelector<HTMLElement>("#spectrum-chart");
+const waveformZoomSlider = document.querySelector<HTMLInputElement>("#waveform-zoom-slider");
 const currentWaveformTab = document.querySelector<HTMLButtonElement>("#current-waveform-tab");
 const currentSpectrumTab = document.querySelector<HTMLButtonElement>("#current-spectrum-tab");
 const currentWaveformPanel = document.querySelector<HTMLElement>("#current-waveform-panel");
@@ -77,6 +78,7 @@ const currentSpectrumPanel = document.querySelector<HTMLElement>("#current-spect
 if (
   !waveformChartTarget ||
   !spectrumChartTarget ||
+  !waveformZoomSlider ||
   !currentWaveformTab ||
   !currentSpectrumTab ||
   !currentWaveformPanel ||
@@ -90,6 +92,11 @@ let currentWaveformForPlayback: { samples: number[]; sampleRate: number } | null
 let audioContext: AudioContext | null = null;
 let activeSource: AudioBufferSourceNode | null = null;
 const playbackGain = 0.6;
+let currentWaveformDurationSec = 2;
+let currentWaveformZoomMinSec = 0.01;
+let currentWaveformZoomNormalized = 0;
+let hasInitializedWaveformZoom = false;
+let currentWaveformForChart: { time: number[]; amplitude: number[] } | null = null;
 
 function ensureAudioContext(): AudioContext {
   if (!audioContext) {
@@ -236,12 +243,19 @@ function renderWaveformChart(
   title: string,
   time: number[],
   amplitude: number[],
-  zoomWindowSec?: number
+  options: {
+    zoomWindowSec?: number;
+  } = {}
 ): void {
   const xaxis =
-    zoomWindowSec && zoomWindowSec > 0
-      ? { title: "Time (s)", range: [0, zoomWindowSec] as [number, number] }
-      : { title: "Time (s)" };
+    options.zoomWindowSec && options.zoomWindowSec > 0
+      ? {
+          title: "Time (s)",
+          range: [0, options.zoomWindowSec] as [number, number]
+        }
+      : {
+          title: "Time (s)"
+        };
 
   void Plotly.react(
     target,
@@ -314,6 +328,107 @@ function sampleRateForPlayback(): number {
   return 44100;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function waveformZoomMinSecForDuration(durationSec: number): number {
+  return Math.max(0.01, durationSec / 200);
+}
+
+function zoomWindowSecFromNormalized(normalized: number, minSec: number, maxSec: number): number {
+  if (maxSec <= minSec) {
+    return maxSec;
+  }
+  const bounded = clamp(normalized, 0, 1);
+  const ratio = maxSec / minSec;
+  return maxSec / Math.pow(ratio, bounded);
+}
+
+function normalizedFromZoomWindowSec(windowSec: number, minSec: number, maxSec: number): number {
+  if (maxSec <= minSec) {
+    return 0;
+  }
+  const boundedWindow = clamp(windowSec, minSec, maxSec);
+  return clamp(Math.log(maxSec / boundedWindow) / Math.log(maxSec / minSec), 0, 1);
+}
+
+function zoomWindowSecFromRelayoutEvent(eventData: Record<string, unknown>): number | null {
+  const rangeStartRaw = eventData["xaxis.range[0]"];
+  const rangeEndRaw = eventData["xaxis.range[1]"];
+  const rangeStart =
+    typeof rangeStartRaw === "number" && Number.isFinite(rangeStartRaw) ? rangeStartRaw : null;
+  const rangeEnd = typeof rangeEndRaw === "number" && Number.isFinite(rangeEndRaw) ? rangeEndRaw : null;
+
+  if (rangeStart !== null && rangeEnd !== null && rangeEnd > rangeStart) {
+    return rangeEnd - rangeStart;
+  }
+
+  const rangeRaw = eventData["xaxis.range"];
+  if (
+    Array.isArray(rangeRaw) &&
+    rangeRaw.length >= 2 &&
+    typeof rangeRaw[0] === "number" &&
+    Number.isFinite(rangeRaw[0]) &&
+    typeof rangeRaw[1] === "number" &&
+    Number.isFinite(rangeRaw[1]) &&
+    rangeRaw[1] > rangeRaw[0]
+  ) {
+    return rangeRaw[1] - rangeRaw[0];
+  }
+
+  return null;
+}
+
+function syncWaveformZoomControl(): void {
+  waveformZoomSlider.value = String(Math.round((1 - clamp(currentWaveformZoomNormalized, 0, 1)) * 100));
+}
+
+function renderCurrentWaveformFromState(): void {
+  if (!currentWaveformForChart) {
+    return;
+  }
+  const waveformZoomSec = zoomWindowSecFromNormalized(
+    currentWaveformZoomNormalized,
+    currentWaveformZoomMinSec,
+    currentWaveformDurationSec
+  );
+  syncWaveformZoomControl();
+  renderWaveformChart(
+    waveformChartTarget,
+    "Waveform",
+    currentWaveformForChart.time,
+    currentWaveformForChart.amplitude,
+    { zoomWindowSec: waveformZoomSec }
+  );
+
+  const plotTarget = waveformChartTarget as HTMLElement & {
+    on?: (eventName: string, callback: (eventData: Record<string, unknown>) => void) => void;
+    removeAllListeners?: (eventName?: string) => void;
+  };
+  plotTarget.removeAllListeners?.("plotly_relayout");
+  plotTarget.on?.("plotly_relayout", (eventData: Record<string, unknown>) => {
+    const zoomWindowSec = zoomWindowSecFromRelayoutEvent(eventData);
+    if (zoomWindowSec !== null) {
+      currentWaveformZoomNormalized = normalizedFromZoomWindowSec(
+        zoomWindowSec,
+        currentWaveformZoomMinSec,
+        currentWaveformDurationSec
+      );
+      syncWaveformZoomControl();
+      return;
+    }
+    if (eventData["xaxis.autorange"] === true) {
+      currentWaveformZoomNormalized = normalizedFromZoomWindowSec(
+        currentWaveformDurationSec,
+        currentWaveformZoomMinSec,
+        currentWaveformDurationSec
+      );
+      syncWaveformZoomControl();
+    }
+  });
+}
+
 function renderHistoryTable(): void {
   historyBody.innerHTML = "";
   for (const row of historyRows) {
@@ -331,7 +446,23 @@ function analyzeCurrentChord(
   const chord = parseChordOrThrow(chordInput.value);
   const numHarmonics = 11;
   const waveformLengthSec = 2;
-  const waveformZoomSec = 0.5;
+  currentWaveformDurationSec = waveformLengthSec;
+  currentWaveformZoomMinSec = waveformZoomMinSecForDuration(currentWaveformDurationSec);
+  if (!hasInitializedWaveformZoom) {
+    currentWaveformZoomNormalized = normalizedFromZoomWindowSec(
+      0.5,
+      currentWaveformZoomMinSec,
+      currentWaveformDurationSec
+    );
+    hasInitializedWaveformZoom = true;
+  } else {
+    currentWaveformZoomNormalized = clamp(currentWaveformZoomNormalized, 0, 1);
+  }
+  const waveformZoomSec = zoomWindowSecFromNormalized(
+    currentWaveformZoomNormalized,
+    currentWaveformZoomMinSec,
+    currentWaveformDurationSec
+  );
   const visualizationSampleRate = sampleRateForVisualization(waveformLengthSec);
   const playbackSampleRate = sampleRateForPlayback();
   const spectrum = expandMidiToSpectrum(chord, numHarmonics, 1);
@@ -349,19 +480,18 @@ function analyzeCurrentChord(
     samples: playbackWaveform.amplitude.slice(),
     sampleRate: playbackSampleRate
   };
+  currentWaveformForChart = {
+    time: waveform.time.slice(),
+    amplitude: waveform.amplitude.slice()
+  };
 
   roughnessValue.textContent = formatNumber(roughness);
   periodicityValue.textContent = formatNumber(periodicity);
 
   renderNotation(chord);
 
-  renderWaveformChart(
-    waveformChartTarget,
-    "Waveform",
-    waveform.time,
-    waveform.amplitude,
-    waveformZoomSec
-  );
+  syncWaveformZoomControl();
+  renderCurrentWaveformFromState();
   renderSpectrumChart(spectrumChartTarget, "Spectrum", spectrum.frequency, spectrum.amplitude);
 
   if (options.addToHistory ?? true) {
@@ -476,6 +606,15 @@ chordInput.addEventListener("keydown", (event) => {
 
 chordInput.addEventListener("blur", () => {
   runAnalysisSafely();
+});
+
+waveformZoomSlider.addEventListener("input", () => {
+  const sliderValue = Number(waveformZoomSlider.value);
+  if (!Number.isFinite(sliderValue)) {
+    return;
+  }
+  currentWaveformZoomNormalized = clamp(1 - sliderValue / 100, 0, 1);
+  renderCurrentWaveformFromState();
 });
 
 resetHistoryBtn.addEventListener("click", () => {
