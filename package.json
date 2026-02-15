@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "abcjs": "^6.6.1",
+    "bootstrap": "^5.3.8",
     "chart.js": "^4.5.1"
   }
 }

@@ -7,57 +7,41 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <header class="page-header">
-      <h1>Consonance models</h1>
+    <header class="page-header bg-primary-subtle border-bottom border-primary-subtle">
+      <h1 class="mb-0 fs-6 fw-semibold">Consonance models</h1>
     </header>
 
-    <main class="layout">
-      <section class="panel" id="narrative-panel">
-        <h2 id="section-title"></h2>
+    <main class="layout container">
+      <section class="panel card mb-3" id="narrative-panel">
+        <h2 id="section-title" class="h4"></h2>
         <div id="section-content"></div>
       </section>
 
-      <section class="panel controls" id="panel-controls">
-        <label for="chord-input">Chord input</label>
-        <form id="analysis-form" class="control-row">
-          <input id="chord-input" type="text" value="60 64 67" />
-          <label for="num-harmonics-input">Harmonics</label>
-          <input id="num-harmonics-input" type="number" min="1" step="1" value="11" />
-          <label for="wave-length-input">Wave sec</label>
-          <input id="wave-length-input" type="number" min="0.005" max="1" step="0.005" value="0.05" />
-          <button id="analyze-btn" type="submit">Analyze chord</button>
-          <button id="reset-history-btn" type="button">Reset history</button>
+      <section class="panel controls card mb-3" id="panel-controls">
+        <form id="analysis-form" class="row g-2 align-items-start control-row">
+          <label for="chord-input" class="col-md-2 col-form-label fw-semibold control-label">Chord</label>
+          <div class="col-md-8 chord-column">
+            <input id="chord-input" class="form-control" type="text" value="60 64 67" />
+            <div id="notation"></div>
+          </div>
+          <div class="col-md-2 d-grid">
+            <button id="analyze-btn" class="btn btn-primary" type="submit">Enter</button>
+          </div>
         </form>
-        <div class="preset-row">
-          <button class="preset-btn" type="button" data-chord="60 61" data-harmonics="11" data-length="0.5">
-            Minor second (C4, C#4)
-          </button>
-          <button class="preset-btn" type="button" data-chord="60 67" data-harmonics="11" data-length="0.5">
-            Perfect fifth (C4, G4)
-          </button>
-          <button class="preset-btn" type="button" data-chord="60 72" data-harmonics="1" data-length="0.01">
-            Octave pure tone (C4, C5)
-          </button>
-          <button class="preset-btn" type="button" data-chord="60 64" data-harmonics="1" data-length="0.1">
-            Major third pure tone (C4, E4)
-          </button>
-        </div>
-        <p id="error-message" class="error" hidden></p>
+        <button id="reset-history-btn" class="btn btn-outline-secondary btn-sm mt-2" type="button">
+          Reset history
+        </button>
+        <p id="error-message" class="text-danger mt-2 mb-0" hidden></p>
       </section>
 
-      <section class="panel" id="panel-notation">
-        <h2>Chord notation</h2>
-        <div id="notation"></div>
-      </section>
-
-      <section class="panel metrics" id="panel-metrics">
-        <h2>Computed metrics</h2>
+      <section class="panel metrics card mb-3" id="panel-metrics">
+        <h2 class="h4">Computed metrics</h2>
         <p>Roughness (Hutchinson and Knopoff): <strong id="roughness-value">-</strong></p>
         <p>Periodicity score (inverted Stolzenburg): <strong id="periodicity-value">-</strong></p>
       </section>
 
-      <section class="panel charts" id="panel-current-visualisation">
-        <h2>Current chord visualisation</h2>
+      <section class="panel charts card mb-3" id="panel-current-visualisation">
+        <h2 class="h4">Current chord visualisation</h2>
         <div class="chart-grid">
           <div>
             <h3>Waveform</h3>
@@ -70,8 +54,8 @@
         </div>
       </section>
 
-      <section class="panel charts" id="panel-examples">
-        <h2>Notebook comparison examples</h2>
+      <section class="panel charts card mb-3" id="panel-examples">
+        <h2 class="h4">Notebook comparison examples</h2>
         <div class="chart-grid">
           <div>
             <h3>Wave: Minor second</h3>
@@ -108,9 +92,9 @@
         </div>
       </section>
 
-      <section class="panel" id="panel-history">
-        <h2>Analysis history</h2>
-        <table>
+      <section class="panel card mb-3" id="panel-history">
+        <h2 class="h4">Analysis history</h2>
+        <table class="table table-sm">
           <thead>
             <tr>
               <th>Chord</th>
@@ -123,10 +107,14 @@
       </section>
     </main>
 
-    <footer class="page-footer">
-      <button id="prev-section-btn" type="button">Previous page</button>
+    <footer class="page-footer bg-primary-subtle border-top border-primary-subtle">
+      <button id="prev-section-btn" class="btn btn-outline-primary btn-sm" type="button">
+        Previous page
+      </button>
       <span id="footer-section-title" aria-live="polite"></span>
-      <button id="next-section-btn" type="button">Next page</button>
+      <button id="next-section-btn" class="btn btn-outline-primary btn-sm" type="button">
+        Next page
+      </button>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

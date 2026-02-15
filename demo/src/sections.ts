@@ -1,6 +1,5 @@
 export type PanelId =
   | "controls"
-  | "notation"
   | "metrics"
   | "currentVisualisation"
   | "examples"
@@ -32,7 +31,7 @@ export const sections: SectionDefinition[] = [
     slug: "specifying-chords",
     title: "Specifying chords using MIDI note numbers",
     contentHtml: renderSharedComponents(specifyingChordsHtml),
-    panels: ["controls", "notation", "currentVisualisation"]
+    panels: ["controls", "currentVisualisation"]
   },
   {
     slug: "visualising-interference",
@@ -50,12 +49,12 @@ export const sections: SectionDefinition[] = [
     slug: "running-models",
     title: "Running computational models",
     contentHtml: renderSharedComponents(runningModelsHtml),
-    panels: ["controls", "notation", "metrics", "currentVisualisation", "history"]
+    panels: ["controls", "metrics", "currentVisualisation", "history"]
   },
   {
     slug: "task",
     title: "Task",
     contentHtml: renderSharedComponents(taskHtml),
-    panels: ["controls", "notation", "metrics", "currentVisualisation", "history"]
+    panels: ["controls", "metrics", "currentVisualisation", "history"]
   }
 ];

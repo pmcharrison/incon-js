@@ -17,6 +17,7 @@ import {
   waveformFromSpectrum
 } from "incon-js";
 import { sections, type PanelId } from "./sections";
+import "bootstrap/dist/css/bootstrap.min.css";
 import "./style.css";
 
 Chart.register(ScatterController, LineElement, PointElement, LinearScale, Title, Tooltip, Legend);
@@ -33,8 +34,6 @@ type ChartPair = {
 };
 
 const chordInput = document.querySelector<HTMLInputElement>("#chord-input");
-const numHarmonicsInput = document.querySelector<HTMLInputElement>("#num-harmonics-input");
-const waveLengthInput = document.querySelector<HTMLInputElement>("#wave-length-input");
 const analysisForm = document.querySelector<HTMLFormElement>("#analysis-form");
 const resetHistoryBtn = document.querySelector<HTMLButtonElement>("#reset-history-btn");
 const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
@@ -49,7 +48,6 @@ const footerSectionTitle = document.querySelector<HTMLElement>("#footer-section-
 
 const panelElements: Record<PanelId, HTMLElement | null> = {
   controls: document.querySelector<HTMLElement>("#panel-controls"),
-  notation: document.querySelector<HTMLElement>("#panel-notation"),
   metrics: document.querySelector<HTMLElement>("#panel-metrics"),
   currentVisualisation: document.querySelector<HTMLElement>("#panel-current-visualisation"),
   examples: document.querySelector<HTMLElement>("#panel-examples"),
@@ -58,8 +56,6 @@ const panelElements: Record<PanelId, HTMLElement | null> = {
 
 if (
   !chordInput ||
-  !numHarmonicsInput ||
-  !waveLengthInput ||
   !analysisForm ||
   !resetHistoryBtn ||
   !roughnessValue ||
@@ -238,14 +234,6 @@ function parseChordOrThrow(rawValue: string): number[] {
   return chord;
 }
 
-function parsePositiveNumberOrThrow(rawValue: string, label: string): number {
-  const value = Number(rawValue);
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new Error(`${label} must be a positive number`);
-  }
-  return value;
-}
-
 function sampleRateForVisualization(lengthSec: number): number {
   const maxPoints = 2500;
   const inferred = Math.floor(maxPoints / lengthSec);
@@ -263,20 +251,12 @@ function renderHistoryTable(): void {
 
 function analyzeCurrentChord(
   options: {
-    numHarmonics?: number;
-    waveformLengthSec?: number;
     addToHistory?: boolean;
   } = {}
 ): void {
   const chord = parseChordOrThrow(chordInput.value);
-  const numHarmonics = Math.max(
-    1,
-    Math.round(
-      options.numHarmonics ?? parsePositiveNumberOrThrow(numHarmonicsInput.value, "harmonics")
-    )
-  );
-  const waveformLengthSec =
-    options.waveformLengthSec ?? parsePositiveNumberOrThrow(waveLengthInput.value, "wave sec");
+  const numHarmonics = 11;
+  const waveformLengthSec = 0.05;
   const sampleRate = sampleRateForVisualization(waveformLengthSec);
   const spectrum = expandMidiToSpectrum(chord, numHarmonics, 1);
   const waveform = waveformFromSpectrum(spectrum, { lengthSec: waveformLengthSec, sampleRate });
@@ -423,23 +403,6 @@ nextSectionBtn.addEventListener("click", () => {
 window.addEventListener("hashchange", () => {
   renderCurrentRoute();
 });
-
-for (const button of document.querySelectorAll<HTMLButtonElement>(".preset-btn")) {
-  button.addEventListener("click", () => {
-    chordInput.value = button.dataset.chord ?? chordInput.value;
-    const numHarmonics = Number(button.dataset.harmonics ?? "11");
-    const waveformLengthSec = Number(button.dataset.length ?? "0.05");
-    numHarmonicsInput.value = String(numHarmonics);
-    waveLengthInput.value = String(waveformLengthSec);
-
-    try {
-      analyzeCurrentChord({ numHarmonics, waveformLengthSec });
-      setError(null);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "unexpected error");
-    }
-  });
-}
 
 renderNotebookExamples();
 analyzeCurrentChord({ addToHistory: false });

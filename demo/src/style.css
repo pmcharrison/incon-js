@@ -15,29 +15,15 @@ body {
   left: 0;
   right: 0;
   z-index: 10;
-  background: #dbeafe;
-  border-bottom: 1px solid #93c5fd;
   padding: 0.45rem 1rem;
 }
 
-.page-header h1 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
 .layout {
-  max-width: 1200px;
-  margin: 0 auto;
   padding: 3rem 1.5rem 4rem;
 }
 
 .panel {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
   padding: 1rem;
-  margin-bottom: 1rem;
 }
 
 #section-content p:first-child {
@@ -50,40 +36,16 @@ body {
   padding: 0.6rem 0.75rem;
 }
 
-.control-row,
-.preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.control-row {
   margin-top: 0.5rem;
 }
 
-#chord-input {
-  min-width: 15rem;
-  padding: 0.4rem 0.5rem;
+.chord-column {
+  min-width: 0;
 }
 
-#num-harmonics-input,
-#wave-length-input {
-  width: 5.5rem;
-  padding: 0.4rem 0.5rem;
-}
-
-button {
-  border: 1px solid #d1d5db;
-  border-radius: 0.4rem;
-  background: #f9fafb;
-  padding: 0.4rem 0.6rem;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #f3f4f6;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+#reset-history-btn {
+  margin-top: 0.5rem;
 }
 
 .page-footer {
@@ -96,8 +58,6 @@ button:disabled {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0.5rem 1rem;
-  background: #dbeafe;
-  border-top: 1px solid #93c5fd;
 }
 
 #prev-section-btn {
@@ -124,20 +84,4 @@ button:disabled {
 canvas {
   width: 100%;
   max-height: 230px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
-  padding: 0.4rem;
-}
-
-.error {
-  color: #b91c1c;
 }
