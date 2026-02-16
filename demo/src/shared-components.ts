@@ -16,8 +16,22 @@ const sharedComponents: Record<string, string> = {
   `
 };
 
+function renderInlineNote(anchor: string, content: string): string {
+  const anchorText = anchor.trim() || "1";
+  const noteContent = content.trim();
+  if (!noteContent) {
+    return "";
+  }
+
+  return `<span class="inline-note-tooltip"><sup><span class="inline-note-tooltip-anchor" tabindex="0" aria-label="More information">${anchorText}</span></sup><span class="inline-note-tooltip-content">${noteContent}</span></span>`;
+}
+
 export function renderSharedComponents(contentHtml: string): string {
-  return contentHtml.replace(/\{\{component:([A-Za-z0-9_]+)\}\}/g, (_match, componentName) => {
-    return sharedComponents[componentName] ?? "";
-  });
+  return contentHtml
+    .replace(/\{\{component:([A-Za-z0-9_]+)\}\}/g, (_match, componentName) => {
+      return sharedComponents[componentName] ?? "";
+    })
+    .replace(/\{\{inlineNote:([^|}]*)\|([^}]*)\}\}/g, (_match, anchor, content) => {
+      return renderInlineNote(anchor, content);
+    });
 }

@@ -344,7 +344,8 @@ function renderWaveformChart(
         name: title,
         x: time,
         y: amplitude,
-        line: { color: "#2563eb", width: 1 }
+        line: { color: "#2563eb", width: 1 },
+        hovertemplate: "%{x:.5f} s, %{y:.5f}<extra></extra>"
       }
     ],
     {
@@ -385,7 +386,8 @@ function renderSpectrumChart(
         name: title,
         x: idealizedFrequency,
         y: idealizedAmplitude,
-        line: { color: "#dc2626", width: 1 }
+        line: { color: "#dc2626", width: 1 },
+        hovertemplate: "%{x:.2f} Hz<extra></extra>"
       }
     ],
     {

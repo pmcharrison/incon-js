@@ -16,7 +16,8 @@ import introductionHtml from "./pages/introduction.html?raw";
 import specifyingChordsHtml from "./pages/specifying-chords.html?raw";
 import interferenceWaveformHtml from "./pages/interference-waveform.html?raw";
 import interferenceSpectrumHtml from "./pages/interference-spectrum.html?raw";
-import visualisingPeriodicityHtml from "./pages/visualising-periodicity.html?raw";
+import periodicityWaveformHtml from "./pages/periodicity-waveform.html?raw";
+import periodicitySpectrumHtml from "./pages/periodicity-spectrum.html?raw";
 import runningModelsHtml from "./pages/running-models.html?raw";
 import taskHtml from "./pages/task.html?raw";
 import { renderSharedComponents } from "./shared-components";
@@ -47,10 +48,16 @@ export const sections: SectionDefinition[] = [
     panels: ["controls", "currentVisualisation"]
   },
   {
-    slug: "visualising-periodicity",
-    title: "Visualising periodicity/harmonicity",
-    contentHtml: renderSharedComponents(visualisingPeriodicityHtml),
-    panels: ["examples", "metrics"]
+    slug: "periodicity-waveform",
+    title: "Periodicity in the waveform",
+    contentHtml: renderSharedComponents(periodicityWaveformHtml),
+    panels: ["controls", "currentVisualisation"]
+  },
+  {
+    slug: "periodicity-spectrum",
+    title: "Periodicity in the spectrum",
+    contentHtml: renderSharedComponents(periodicitySpectrumHtml),
+    panels: ["controls", "currentVisualisation"]
   },
   {
     slug: "running-models",
