@@ -41,6 +41,17 @@ npm run demo:preview -- --host 127.0.0.1 --port 4173
 
 If the port is in use, pick another (e.g. `5174`) and open the URL shown in the terminal.
 
+## Deploy to GitHub Pages
+
+A CI workflow at `.github/workflows/deploy-pages.yml` builds `demo/` and deploys it on every push to `main`.
+
+One-time setup in GitHub:
+
+1. Go to **Settings -> Pages** for this repository.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+
+After that, each push to `main` publishes the demo automatically.
+
 ## Usage
 
 ```ts
