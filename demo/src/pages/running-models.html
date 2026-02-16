@@ -1,41 +1,25 @@
 <div class="section-page">
   <p>
-    Here we use two computational models that seek respectively to capture interference and
-    harmonicity/periodicity.
+    Computational models of consonance use the previously described theories to generate predictions
+    for the consonance and dissonance of arbitrary chords.
   </p>
   <p>
-    The interference model was created by Hutchinson and Knopoff (1978). It works by considering
-    each pair of partials in the chord in turn, working out how much interference there should be
-    within that pair (as a function of the distance between them and their overall pitch height),
+    A classic interference model was created by Hutchinson and Knopoff (1978).{{inlineNote:1|Hutchinson, W., &amp; Knopoff, L. (1978). The acoustic component of western consonance. <em>Interface</em>, <em>7</em>(1), 1-29. <a href="https://doi.org/10.1080/09298217808570246" target="_blank" rel="noreferrer">https://doi.org/10.1080/09298217808570246</a>}}
+    It works by considering each pair of partials in the chord in turn,
+    working out how much interference there should be within that pair
+    (as a function of the distance between them and their overall pitch height),
     and then adding together all of these pairwise interference contributions to obtain a global
-    interference score. For more details on this algorithm, see
-    <a
-      href="https://pmcharrison.github.io/intro-to-music-and-science/computational-music-psychology.html#the-hutchinson-knopoff-dissonance-algorithm"
-      target="_blank"
-      rel="noreferrer"
-      >the online textbook</a
-    >.
+    interference score.{{inlineNote:2|See <a href="https://pmcharrison.github.io/intro-to-music-and-science/computational-music-psychology.html#the-hutchinson-knopoff-dissonance-algorithm" target="_blank" rel="noreferrer">the online textbook</a> for more details.}}
   </p>
   <p>
-    The periodicity model was created by Stolzenburg (2015). The mathematical details are more
-    complex than need to be explained here, but as an approximation, we can describe it as
-    follows: the model estimates the fundamental frequency of the chord, and calculates the pitch
-    interval between this fundamental frequency and the chord's bass note. The smaller the
-    interval, the higher the periodicity. For example, the fundamental frequency of the perfect
-    fifth is approximately one octave below the bass note, which is a relatively small interval
-    compared to most other chords, and so the periodicity is relatively high.
-  </p>
-  <p>
-    In the original Stolzenburg model, larger numbers mean larger intervals and hence lower
-    periodicity. This is a bit confusing from a user's perspective, so this app uses an inverted
-    version where larger numbers correspond to higher periodicity.
+    A recent but surprisingly simple periodicity model was created by Stolzenburg (2015).{{inlineNote:3|Stolzenburg, F. (2015). Harmony perception by periodicity detection. <em>Journal of Mathematics and Music</em>, <em>9</em>(3), 215-238. <a href="https://doi.org/10.1080/17459737.2015.1033024" target="_blank" rel="noreferrer">https://doi.org/10.1080/17459737.2015.1033024</a>}}
+    The model works as follows: it estimates the chord's period length, with some tolerance for slight deviations,
+    and then divides this by the period length of the bass note.
+    Longer period lengths predict lower consonance.
+    {{inlineNote:4|The real model also includes a logarithmic rescaling, but we don't worry about that here.}}
   </p>
   <p>
     Try entering different chords into the text box below and see what values you can get for
-    interference and periodicity.
-  </p>
-  <p>
-    The table above automatically stores all your past analyses. If you want to reset it, click
-    <strong>Reset history</strong> and then run a fresh analysis.
+    interference and periodicity!
   </p>
 </div>

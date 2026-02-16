@@ -235,6 +235,9 @@ function renderSection(index: number): void {
   footerSectionIndex.textContent = `${index + 1}/${sections.length}`;
   prevSectionBtn.disabled = index === 0;
   nextSectionBtn.disabled = index === sections.length - 1;
+  if (section.defaultCurrentVisualisationTab) {
+    setCurrentVisualisationTab(section.defaultCurrentVisualisationTab);
+  }
 }
 
 function navigateToIndex(index: number): void {
@@ -367,6 +370,10 @@ function renderSpectrumChart(
 ): void {
   const idealizedFrequency: number[] = [];
   const idealizedAmplitude: number[] = [];
+  const hoverFrequency: number[] = [];
+  const hoverAmplitude: number[] = [];
+  const hoverComponentAmplitude: number[] = [];
+  const hoverSamplesPerLine = 40;
   for (let index = 0; index < frequency.length; index += 1) {
     const currentFrequency = frequency[index];
     const currentAmplitude = amplitude[index];
@@ -375,6 +382,15 @@ function renderSpectrumChart(
     }
     idealizedFrequency.push(currentFrequency, currentFrequency, currentFrequency);
     idealizedAmplitude.push(0, currentAmplitude, 0);
+
+    const sampledPoints =
+      currentAmplitude > 0 ? Math.max(2, hoverSamplesPerLine) : 1;
+    for (let sampleIndex = 0; sampleIndex < sampledPoints; sampleIndex += 1) {
+      const t = sampledPoints > 1 ? sampleIndex / (sampledPoints - 1) : 0;
+      hoverFrequency.push(currentFrequency);
+      hoverAmplitude.push(currentAmplitude * t);
+      hoverComponentAmplitude.push(currentAmplitude);
+    }
   }
 
   void Plotly.react(
@@ -388,6 +404,21 @@ function renderSpectrumChart(
         y: idealizedAmplitude,
         line: { color: "#dc2626", width: 1 },
         hovertemplate: "%{x:.2f} Hz<extra></extra>"
+      },
+      {
+        type: "scatter",
+        mode: "markers",
+        name: `${title} hover`,
+        x: hoverFrequency,
+        y: hoverAmplitude,
+        customdata: hoverComponentAmplitude,
+        marker: {
+          size: 10,
+          color: "rgba(220, 38, 38, 0)"
+        },
+        hovertemplate:
+          "%{x:.2f} Hz<br>Amplitude: %{customdata:.3f}<extra></extra>",
+        showlegend: false
       }
     ],
     {
@@ -396,7 +427,9 @@ function renderSpectrumChart(
       margin: { l: 48, r: 16, t: 32, b: 44 },
       xaxis: { title: { text: "Frequency (Hz)" } },
       yaxis: { title: { text: "Amplitude" } },
-      showlegend: false
+      showlegend: false,
+      hovermode: "closest",
+      hoverdistance: 30
     },
     { responsive: true, displayModeBar: false }
   );
