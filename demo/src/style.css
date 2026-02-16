@@ -34,6 +34,12 @@ body {
   text-align: center;
 }
 
+.header-copyright {
+  justify-self: end;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
 @media (max-width: 768px) {
   .page-header {
     grid-template-columns: 1fr;
@@ -50,10 +56,17 @@ body {
     font-size: 0.95rem;
     text-align: center;
   }
+
+  .header-copyright {
+    display: none;
+  }
 }
 
 .layout {
   padding: 3rem 1.5rem 4rem;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 .panel {
@@ -310,4 +323,9 @@ body {
 .waveform-zoom-control:focus-within .waveform-zoom-tooltip {
   opacity: 1;
   visibility: visible;
+}
+
+.waveform-zoom-placeholder {
+  visibility: hidden;
+  pointer-events: none;
 }

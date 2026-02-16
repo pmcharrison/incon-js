@@ -99,6 +99,108 @@ let currentWaveformZoomMinSec = 0.01;
 let currentWaveformZoomNormalized = 0;
 let hasInitializedWaveformZoom = false;
 let currentWaveformForChart: { time: number[]; amplitude: number[] } | null = null;
+let currentSpectrumForChart: { frequency: number[]; amplitude: number[] } | null = null;
+let pendingWaveformPlotResize = false;
+let pendingSpectrumPlotResize = false;
+let resizeFrameScheduled = false;
+let waveformResizeRetryCount = 0;
+let spectrumResizeRetryCount = 0;
+const maxPlotResizeRetries = 6;
+
+function isElementLaidOut(element: HTMLElement): boolean {
+  return element.isConnected && element.getClientRects().length > 0;
+}
+
+function hasPlotOverspill(target: HTMLElement): boolean {
+  const svgContainer = target.querySelector<HTMLElement>(".svg-container");
+  if (!svgContainer) {
+    return false;
+  }
+  const hostWidth = target.getBoundingClientRect().width;
+  const svgWidth = svgContainer.getBoundingClientRect().width;
+  return svgWidth - hostWidth > 1;
+}
+
+function resizePlotWithRetry(
+  target: HTMLElement,
+  pendingSetter: (pending: boolean) => void,
+  retryCounterAccessor: {
+    get: () => number;
+    reset: () => void;
+    increment: () => void;
+  }
+): void {
+  void Plotly.Plots.resize(target);
+  if (!hasPlotOverspill(target)) {
+    pendingSetter(false);
+    retryCounterAccessor.reset();
+    return;
+  }
+  if (retryCounterAccessor.get() >= maxPlotResizeRetries) {
+    pendingSetter(false);
+    retryCounterAccessor.reset();
+    return;
+  }
+  retryCounterAccessor.increment();
+  pendingSetter(true);
+  setTimeout(() => {
+    schedulePendingPlotResizes();
+  }, 32);
+}
+
+function flushPendingPlotResizes(): void {
+  if (pendingWaveformPlotResize && isElementLaidOut(waveformChartTarget)) {
+    resizePlotWithRetry(
+      waveformChartTarget,
+      (pending: boolean) => {
+        pendingWaveformPlotResize = pending;
+      },
+      {
+        get: () => waveformResizeRetryCount,
+        reset: () => {
+          waveformResizeRetryCount = 0;
+        },
+        increment: () => {
+          waveformResizeRetryCount += 1;
+        }
+      }
+    );
+  }
+  if (pendingSpectrumPlotResize && isElementLaidOut(spectrumChartTarget)) {
+    resizePlotWithRetry(
+      spectrumChartTarget,
+      (pending: boolean) => {
+        pendingSpectrumPlotResize = pending;
+      },
+      {
+        get: () => spectrumResizeRetryCount,
+        reset: () => {
+          spectrumResizeRetryCount = 0;
+        },
+        increment: () => {
+          spectrumResizeRetryCount += 1;
+        }
+      }
+    );
+  }
+}
+
+function schedulePendingPlotResizes(): void {
+  if (resizeFrameScheduled) {
+    return;
+  }
+  resizeFrameScheduled = true;
+  requestAnimationFrame(() => {
+    resizeFrameScheduled = false;
+    flushPendingPlotResizes();
+  });
+}
+
+function markCurrentPlotsForResize(): void {
+  pendingWaveformPlotResize = true;
+  pendingSpectrumPlotResize = true;
+  schedulePendingPlotResizes();
+}
 
 function ensureAudioContext(): AudioContext {
   if (!audioContext) {
@@ -163,6 +265,13 @@ function setCurrentVisualisationTab(tab: "waveform" | "spectrum"): void {
   currentSpectrumTab.classList.toggle("active", !waveformActive);
   currentSpectrumTab.setAttribute("aria-selected", String(!waveformActive));
   currentSpectrumPanel.hidden = waveformActive;
+
+  if (waveformActive) {
+    renderCurrentWaveformFromState();
+  } else {
+    renderCurrentSpectrumFromState();
+  }
+  schedulePendingPlotResizes();
 }
 
 function routeFromHash(): { slug: string; params: URLSearchParams } {
@@ -253,6 +362,7 @@ function renderCurrentRoute(): void {
     return;
   }
   renderSection(index);
+  schedulePendingPlotResizes();
 }
 
 function formatNumber(value: number): string {
@@ -568,6 +678,22 @@ function renderCurrentWaveformFromState(): void {
       syncWaveformZoomControl();
     }
   });
+  pendingWaveformPlotResize = true;
+  schedulePendingPlotResizes();
+}
+
+function renderCurrentSpectrumFromState(): void {
+  if (!currentSpectrumForChart) {
+    return;
+  }
+  renderSpectrumChart(
+    spectrumChartTarget,
+    "Spectrum",
+    currentSpectrumForChart.frequency,
+    currentSpectrumForChart.amplitude
+  );
+  pendingSpectrumPlotResize = true;
+  schedulePendingPlotResizes();
 }
 
 function renderHistoryTable(): void {
@@ -627,14 +753,27 @@ function analyzeCurrentChord(
     time: waveform.time.slice(),
     amplitude: waveform.amplitude.slice()
   };
+  currentSpectrumForChart = {
+    frequency: spectrum.frequency.slice(),
+    amplitude: spectrum.amplitude.slice()
+  };
 
   setModelOutputValues(roughness, periodicity);
 
   renderNotation(chord);
 
   syncWaveformZoomControl();
-  renderCurrentWaveformFromState();
-  renderSpectrumChart(spectrumChartTarget, "Spectrum", spectrum.frequency, spectrum.amplitude);
+  if (!currentWaveformPanel.hidden) {
+    renderCurrentWaveformFromState();
+  } else {
+    pendingWaveformPlotResize = true;
+  }
+  if (!currentSpectrumPanel.hidden) {
+    renderCurrentSpectrumFromState();
+  } else {
+    pendingSpectrumPlotResize = true;
+  }
+  schedulePendingPlotResizes();
 
   if (options.addToHistory ?? true) {
     historyRows.push({
@@ -792,6 +931,10 @@ nextSectionBtn.addEventListener("click", () => {
 
 window.addEventListener("hashchange", () => {
   renderCurrentRoute();
+});
+
+window.addEventListener("resize", () => {
+  markCurrentPlotsForResize();
 });
 
 renderNotebookExamples();

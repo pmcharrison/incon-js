@@ -20,13 +20,10 @@
     <header class="page-header bg-primary-subtle border-bottom border-primary-subtle">
       <h1 class="mb-0 fs-6 fw-semibold">Consonance models</h1>
       <span id="header-section-title" aria-live="polite"></span>
+      <span class="header-copyright">© Peter Harrison (2026)</span>
     </header>
 
     <main class="layout container">
-      <section class="panel card mb-3" id="narrative-panel">
-        <div id="section-content"></div>
-      </section>
-
       <section class="panel controls card mb-3" id="panel-controls">
         <div class="controls-layout">
           <div class="controls-column">
@@ -92,6 +89,10 @@
                 hidden
               >
                 <div id="spectrum-chart" class="plot-host"></div>
+                <div class="waveform-zoom-control waveform-zoom-placeholder" aria-hidden="true">
+                  <input class="form-range" type="range" disabled tabindex="-1" />
+                  <span class="waveform-zoom-tooltip">Zoom</span>
+                </div>
               </div>
             </div>
           </div>
@@ -125,6 +126,10 @@
             </p>
           </aside>
         </div>
+      </section>
+
+      <section class="panel card mb-3" id="narrative-panel">
+        <div id="section-content"></div>
       </section>
 
       <section class="panel metrics card mb-3" id="panel-metrics">
