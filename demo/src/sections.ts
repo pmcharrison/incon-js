@@ -14,7 +14,8 @@ export type SectionDefinition = {
 
 import introductionHtml from "./pages/introduction.html?raw";
 import specifyingChordsHtml from "./pages/specifying-chords.html?raw";
-import visualisingInterferenceHtml from "./pages/visualising-interference.html?raw";
+import interferenceWaveformHtml from "./pages/interference-waveform.html?raw";
+import interferenceSpectrumHtml from "./pages/interference-spectrum.html?raw";
 import visualisingPeriodicityHtml from "./pages/visualising-periodicity.html?raw";
 import runningModelsHtml from "./pages/running-models.html?raw";
 import taskHtml from "./pages/task.html?raw";
@@ -34,10 +35,16 @@ export const sections: SectionDefinition[] = [
     panels: ["controls", "currentVisualisation"]
   },
   {
-    slug: "visualising-interference",
-    title: "Visualising interference",
-    contentHtml: renderSharedComponents(visualisingInterferenceHtml),
-    panels: ["examples"]
+    slug: "interference-waveform",
+    title: "Interference in the waveform",
+    contentHtml: renderSharedComponents(interferenceWaveformHtml),
+    panels: ["controls", "currentVisualisation"]
+  },
+  {
+    slug: "interference-spectrum",
+    title: "Interference in the spectrum",
+    contentHtml: renderSharedComponents(interferenceSpectrumHtml),
+    panels: ["controls", "currentVisualisation"]
   },
   {
     slug: "visualising-periodicity",

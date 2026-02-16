@@ -10,8 +10,6 @@ import {
   waveformFromSpectrum
 } from "incon-js";
 import { sections, type PanelId } from "./sections";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "./style.css";
 
 type HistoryRow = {
   chord: string;
@@ -167,15 +165,53 @@ function setCurrentVisualisationTab(tab: "waveform" | "spectrum"): void {
   currentSpectrumPanel.hidden = waveformActive;
 }
 
-function sectionHash(slug: string): string {
-  return `#/${slug}`;
+function routeFromHash(): { slug: string; params: URLSearchParams } {
+  if (!location.hash.startsWith("#/")) {
+    return { slug: sections[0].slug, params: new URLSearchParams() };
+  }
+  const hashRoute = location.hash.slice(2);
+  const [rawSlug, rawQuery = ""] = hashRoute.split("?");
+  const slug = rawSlug || sections[0].slug;
+  return { slug, params: new URLSearchParams(rawQuery) };
+}
+
+function sectionHash(slug: string, params?: URLSearchParams): string {
+  const query = params?.toString() ?? "";
+  return query ? `#/${slug}?${query}` : `#/${slug}`;
+}
+
+function chordFromUrl(): string | null {
+  const hashChord = routeFromHash().params.get("chord");
+  const rawChord = hashChord ?? new URLSearchParams(location.search).get("chord");
+  if (rawChord === null) {
+    return null;
+  }
+  try {
+    return parseChordOrThrow(rawChord).join(" ");
+  } catch {
+    return null;
+  }
+}
+
+function setChordInUrl(chord: number[]): void {
+  const route = routeFromHash();
+  route.params.set("chord", chord.join(" "));
+  const url = new URL(location.href);
+  url.searchParams.delete("chord");
+  url.hash = sectionHash(route.slug, route.params);
+  const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
+  if (nextUrl !== currentUrl) {
+    history.replaceState(null, "", nextUrl);
+  }
 }
 
 function currentSlugFromHash(): string {
-  if (!location.hash.startsWith("#/")) {
-    return sections[0].slug;
-  }
-  return location.hash.slice(2);
+  return routeFromHash().slug;
+}
+
+function currentParamsFromHash(): URLSearchParams {
+  return routeFromHash().params;
 }
 
 function sectionIndexFromHash(): number {
@@ -203,14 +239,14 @@ function renderSection(index: number): void {
 
 function navigateToIndex(index: number): void {
   const clamped = Math.max(0, Math.min(sections.length - 1, index));
-  location.hash = sectionHash(sections[clamped].slug);
+  location.hash = sectionHash(sections[clamped].slug, currentParamsFromHash());
 }
 
 function renderCurrentRoute(): void {
   const index = sectionIndexFromHash();
   const slug = currentSlugFromHash();
   if (slug !== sections[index].slug) {
-    location.replace(sectionHash(sections[index].slug));
+    location.replace(sectionHash(sections[index].slug, currentParamsFromHash()));
     return;
   }
   renderSection(index);
@@ -275,7 +311,9 @@ function midiToAbcNote(midi: number): string {
 function renderNotation(chord: number[]): void {
   const abcChord = `[${chord.map(midiToAbcNote).join("")}]`;
   const abc = `X:1\nL:1/1\nM:none\nK:C\n${abcChord}|`;
-  abcjs.renderAbc(notationTarget, abc, { responsive: "resize", staffwidth: 520 });
+  const hostWidth = notationTarget.getBoundingClientRect().width;
+  const staffwidth = Math.max(220, Math.floor((Number.isFinite(hostWidth) ? hostWidth : 0) - 16));
+  abcjs.renderAbc(notationTarget, abc, { responsive: "resize", staffwidth });
 }
 
 function renderWaveformChart(
@@ -513,6 +551,7 @@ function analyzeCurrentChord(
 ): void {
   const chord = parseChordOrThrow(chordInput.value);
   chordInput.value = chord.join(" ");
+  setChordInUrl(chord);
   const numHarmonics = 11;
   const waveformLengthSec = 2;
   currentWaveformDurationSec = waveformLengthSec;
@@ -721,6 +760,10 @@ window.addEventListener("hashchange", () => {
 });
 
 renderNotebookExamples();
+const initialChordFromUrl = chordFromUrl();
+if (initialChordFromUrl) {
+  chordInput.value = initialChordFromUrl;
+}
 analyzeCurrentChord({ addToHistory: false });
 setCurrentVisualisationTab("waveform");
 
@@ -733,7 +776,7 @@ currentSpectrumTab.addEventListener("click", () => {
 });
 
 if (!location.hash) {
-  navigateToIndex(0);
-} else {
-  renderCurrentRoute();
+  location.replace(sectionHash(sections[0].slug));
 }
+renderCurrentRoute();
+document.body.classList.add("app-ready");
