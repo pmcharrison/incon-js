@@ -70,12 +70,6 @@ export const sections: SectionDefinition[] = [
     slug: "running-models",
     title: "Running computational models",
     contentHtml: renderSharedComponents(runningModelsHtml),
-    panels: ["controls", "metrics", "currentVisualisation", "history"]
-  },
-  {
-    slug: "task",
-    title: "Task",
-    contentHtml: renderSharedComponents(taskHtml),
-    panels: ["controls", "metrics", "currentVisualisation", "history"]
+    panels: ["controls", "currentVisualisation"]
   }
 ];
