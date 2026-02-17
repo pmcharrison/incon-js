@@ -20,7 +20,7 @@ type HistoryRow = {
 const chordInput = document.querySelector<HTMLInputElement>("#chord-input");
 const analysisForm = document.querySelector<HTMLFormElement>("#analysis-form");
 const resetHistoryBtn = document.querySelector<HTMLButtonElement>("#reset-history-btn");
-const playChordBtn = document.querySelector<HTMLButtonElement>("#play-chord-btn");
+const playChordAudio = document.querySelector<HTMLAudioElement>("#play-chord-audio");
 const roughnessValue = document.querySelector<HTMLElement>("#roughness-value");
 const periodicityValue = document.querySelector<HTMLElement>("#periodicity-value");
 const roughnessValueInline = document.querySelector<HTMLElement>("#roughness-value-inline");
@@ -45,7 +45,7 @@ if (
   !chordInput ||
   !analysisForm ||
   !resetHistoryBtn ||
-  !playChordBtn ||
+  !playChordAudio ||
   !roughnessValue ||
   !periodicityValue ||
   !historyBody ||
@@ -91,8 +91,7 @@ if (
 
 const historyRows: HistoryRow[] = [];
 let currentWaveformForPlayback: { samples: number[]; sampleRate: number } | null = null;
-let audioContext: AudioContext | null = null;
-let activeSource: AudioBufferSourceNode | null = null;
+let currentPlaybackAudioUrl: string | null = null;
 const playbackGain = 0.6;
 let currentWaveformDurationSec = 2;
 let currentWaveformZoomMinSec = 0.01;
@@ -202,58 +201,50 @@ function markCurrentPlotsForResize(): void {
   schedulePendingPlotResizes();
 }
 
-function ensureAudioContext(): AudioContext {
-  if (!audioContext) {
-    audioContext = new AudioContext();
+function updateAudioPlayerSource(): void {
+  playChordAudio.pause();
+  if (currentPlaybackAudioUrl) {
+    URL.revokeObjectURL(currentPlaybackAudioUrl);
+    currentPlaybackAudioUrl = null;
   }
-  return audioContext;
-}
-
-function stopActivePlayback(): void {
-  if (!activeSource) {
+  if (!currentWaveformForPlayback || currentWaveformForPlayback.samples.length === 0) {
+    playChordAudio.removeAttribute("src");
+    playChordAudio.load();
     return;
   }
-
-  activeSource.stop();
-  activeSource.disconnect();
-  activeSource = null;
-}
-
-async function playCurrentWaveform(): Promise<void> {
-  if (!currentWaveformForPlayback || currentWaveformForPlayback.samples.length === 0) {
-    throw new Error("run an analysis first to generate audio");
-  }
-
-  const context = ensureAudioContext();
-  if (context.state === "suspended") {
-    await context.resume();
-  }
-
-  stopActivePlayback();
-
-  const source = context.createBufferSource();
   const fadedSamples = applyLinearFade(
     currentWaveformForPlayback.samples,
     currentWaveformForPlayback.sampleRate
   );
   const playbackSamples = normalizePeak(Array.from(fadedSamples), 0.9);
-  const buffer = context.createBuffer(1, playbackSamples.length, currentWaveformForPlayback.sampleRate);
-  buffer.getChannelData(0).set(playbackSamples);
-  source.buffer = buffer;
-  const gainNode = context.createGain();
-  gainNode.gain.value = playbackGain;
-  source.connect(gainNode);
-  gainNode.connect(context.destination);
-  source.onended = () => {
-    if (activeSource === source) {
-      activeSource = null;
+  const wavBuffer = new ArrayBuffer(44 + playbackSamples.length * 2);
+  const wavView = new DataView(wavBuffer);
+  const writeAscii = (offset: number, value: string): void => {
+    for (let index = 0; index < value.length; index += 1) {
+      wavView.setUint8(offset + index, value.charCodeAt(index));
     }
-    source.disconnect();
-    gainNode.disconnect();
   };
-
-  activeSource = source;
-  source.start();
+  writeAscii(0, "RIFF");
+  wavView.setUint32(4, 36 + playbackSamples.length * 2, true);
+  writeAscii(8, "WAVE");
+  writeAscii(12, "fmt ");
+  wavView.setUint32(16, 16, true);
+  wavView.setUint16(20, 1, true);
+  wavView.setUint16(22, 1, true);
+  wavView.setUint32(24, currentWaveformForPlayback.sampleRate, true);
+  wavView.setUint32(28, currentWaveformForPlayback.sampleRate * 2, true);
+  wavView.setUint16(32, 2, true);
+  wavView.setUint16(34, 16, true);
+  writeAscii(36, "data");
+  wavView.setUint32(40, playbackSamples.length * 2, true);
+  for (let index = 0; index < playbackSamples.length; index += 1) {
+    const clamped = clamp(playbackSamples[index] * playbackGain, -1, 1);
+    const sample = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+    wavView.setInt16(44 + index * 2, sample, true);
+  }
+  currentPlaybackAudioUrl = URL.createObjectURL(new Blob([wavBuffer], { type: "audio/wav" }));
+  playChordAudio.src = currentPlaybackAudioUrl;
+  playChordAudio.load();
 }
 
 function setCurrentVisualisationTab(tab: "waveform" | "spectrum"): void {
@@ -783,6 +774,7 @@ function analyzeCurrentChord(
     });
     renderHistoryTable();
   }
+  updateAudioPlayerSource();
 }
 
 function renderExamplePair(
@@ -867,7 +859,7 @@ function runAnalysisSafely(): void {
     setError(null);
   } catch (error) {
     currentWaveformForPlayback = null;
-    stopActivePlayback();
+    updateAudioPlayerSource();
     setError(error instanceof Error ? error.message : "unexpected error");
   }
 }
@@ -911,16 +903,6 @@ resetHistoryBtn.addEventListener("click", () => {
   renderHistoryTable();
 });
 
-playChordBtn.addEventListener("click", () => {
-  void playCurrentWaveform()
-    .then(() => {
-      setError(null);
-    })
-    .catch((error: unknown) => {
-      setError(error instanceof Error ? error.message : "unexpected error");
-    });
-});
-
 prevSectionBtn.addEventListener("click", () => {
   navigateToIndex(sectionIndexFromHash() - 1);
 });
@@ -935,6 +917,14 @@ window.addEventListener("hashchange", () => {
 
 window.addEventListener("resize", () => {
   markCurrentPlotsForResize();
+});
+
+window.addEventListener("beforeunload", () => {
+  if (!currentPlaybackAudioUrl) {
+    return;
+  }
+  URL.revokeObjectURL(currentPlaybackAudioUrl);
+  currentPlaybackAudioUrl = null;
 });
 
 renderNotebookExamples();

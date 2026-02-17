@@ -257,8 +257,9 @@ body {
   height: auto !important;
 }
 
-#play-chord-btn {
-  min-width: 7.5rem;
+#play-chord-audio {
+  width: 100%;
+  max-width: 220px;
 }
 
 #reset-history-btn {
