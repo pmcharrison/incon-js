@@ -247,11 +247,12 @@ body {
 }
 
 #notation {
-  min-height: 150px;
+  min-height: 100px;
 }
 
 #notation svg {
   display: block;
+  min-height: 100px;
   max-width: 100%;
   width: 100% !important;
   height: auto !important;
